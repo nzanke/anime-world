@@ -1,7 +1,5 @@
-name: 国会図書館の新着コミック書誌を取る（1日1回）
+name: 国会図書館の新着コミック書誌を取る（2026-12-14 に nzanke/manga-ranking へ移したので定時実行は停止）
 on:
-  schedule:
-    - cron: '13 18 * * *'   # 毎日 3時13分（日本時間）
   workflow_dispatch:
     inputs:
       day:
