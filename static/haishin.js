@@ -11,7 +11,7 @@
   var EDIT_URL = 'https://github.com/nzanke/anime-world/edit/main/content/haishin_my.json';
   var DEF_SVC = ['danime', 'unext', 'dmm', 'netflix', 'prime', 'tv:NHK総合', 'tv:NHK Eテレ', 'tv:日本テレビ', 'tv:TBS', 'tv:フジテレビ', 'tv:テレビ朝日', 'tv:テレビ東京', 'tv:TOKYO MX'];
   var WD = '日月火水木金土';
-  var D, NAMES = {}, MY = null, svc, sel, view = LS.get('hs_view', 'fast'), q = '';
+  var D, NAMES = {}, MY = null, svc, sel, G = null, view = LS.get('hs_view2', 'grid'), q = '';
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function P(t) { // 'YYYY-MM-DDTHH:MM'（日本時間）を分解。深夜アニメ向けに 4時前は前の日の 24〜27時として扱う
@@ -228,26 +228,31 @@
 
   // ------------------------------------------------------------ 全体
   function renderTabs() {
-    var T = [['fast', '最速の週間表'], ['week', 'これから7日間'], ['works', '作品を選ぶ（' + sel.length + '）'], ['cal', 'カレンダー']];
+    var T = (G ? [['grid', '放送枠の表']] : []).concat([['fast', '最速の週間表'], ['week', 'これから7日間'], ['works', '作品を選ぶ（' + sel.length + '）'], ['cal', 'カレンダー']]);
     $('#hs-tabs').innerHTML = T.map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '">' + t[1] + '</a>'; }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('#hs-tabs a'), function (a) { a.onclick = function (e) { e.preventDefault(); view = a.dataset.v; LS.set('hs_view', view); render(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('#hs-tabs a'), function (a) { a.onclick = function (e) { e.preventDefault(); view = a.dataset.v; LS.set('hs_view2', view); render(); }; });
   }
   function render() {
-    renderSvc(); renderTabs();
+    if (view === 'grid' && !G) view = 'fast';
+    renderTabs();
+    $('#hs-svc').hidden = view === 'grid';
+    if (view === 'grid') { HSGrid.render($('#hs-main'), $('#count'), G); return; }
+    renderSvc();
     if (view === 'works') renderWorks(); else if (view === 'cal') renderCal(); else if (view === 'week') renderWeek(); else renderFast();
   }
   var V = (document.currentScript && document.currentScript.dataset.v) || '';
   Promise.all([
     fetch('haishin/schedule.json?v=' + V).then(function (r) { return r.json(); }),
-    fetch('haishin/my.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    fetch('haishin/my.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    fetch('haishin/grid.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
   ]).then(function (a) {
-    D = a[0]; MY = a[1];
+    D = a[0]; MY = a[1]; G = a[2];
     D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
     svc = LS.get('hs_svc', null) || (MY && MY.services) || DEF_SVC.slice();
     sel = LS.get('hs_sel', null) || (MY && MY.works !== 'all' && MY.works) || [];
     var ids = {}; D.works.forEach(function (w) { ids[w.id] = 1; });
     sel = sel.filter(function (i) { return ids[i]; });
-    if (location.hash && ['#fast', '#week', '#works', '#cal'].indexOf(location.hash) >= 0) view = location.hash.slice(1);
+    if (location.hash && ['#grid', '#fast', '#week', '#works', '#cal'].indexOf(location.hash) >= 0) view = location.hash.slice(1);
     $('#hs-gen').textContent = D.generated.replace('T', ' ') + ' 取得';
     render();
   }).catch(function (e) { $('#hs-main').innerHTML = '<p class="hs-note">データを読み込めませんでした（' + esc(e) + '）</p>'; });

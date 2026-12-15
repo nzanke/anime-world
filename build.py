@@ -680,6 +680,30 @@ HAISHIN_CSS = """<style>
 .hs-day small{font-size:11px;font-weight:400;color:var(--muted);margin-left:8px}
 .hs-b small{font-size:11px;color:var(--muted)}
 .hs-cmp{display:block;font-size:11px;color:var(--muted);margin-top:2px}.hs-cmp.up{color:var(--accent);font-weight:700}
+/* 放送枠の表 */
+.hg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.hg-seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.hg-seg button{font-family:var(--sans);font-size:14px;padding:7px 14px;border:0;background:var(--bg);color:var(--muted);cursor:pointer}
+.hg-seg button+button{border-left:1px solid var(--line)}.hg-seg button.on{background:#333;color:#fff;font-weight:700}
+.hg-leg{display:flex;flex-wrap:wrap;gap:4px;font-size:11px}.hg-leg span{padding:1px 8px;color:#111}
+.hgc-mx{background:#d2edfb}.hgc-tx{background:#fdfac0}.hgc-ntv{background:#f8d7ad}.hgc-tbs{background:#aec4fa}.hgc-cx{background:#d0e8b8}.hgc-ex{background:#f2b8b3}.hgc-nhk{background:#d4d4d4}.hgc-un{background:#e3d3f4}
+.hg-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#111;text-decoration:none;text-align:center;line-height:1.25;font-size:12px;font-family:var(--sans);padding:2px 3px;border:0;border-radius:0;overflow:hidden;width:100%;overflow-wrap:anywhere}
+a.hg-c:hover,button.hg-c:hover{filter:brightness(.93)}button.hg-c{cursor:pointer}.hg-c.off{opacity:.4}
+.hg-c span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hg-c i{font-style:normal;font-size:10px;line-height:1.1}.hg-c em{font-style:normal;font-size:9px;line-height:1.2;padding:0 4px;background:#333;color:#fff}
+.hg-tl{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border:1px solid var(--fg);margin:8px 0 20px}
+.hg-h{background:#333;color:#fff;font-weight:700;font-size:13px;text-align:center;padding:5px 0;border-left:1px solid #777}.hg-h:first-child{border-left:0;font-size:12px}
+.hg-times div{display:flex;align-items:center;justify-content:center;font-size:13px;background:#d6d6d6;color:#111;border-bottom:1px solid #fff}
+.hg-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(to top,var(--line) 1px,transparent 1px)}
+.hg-col .hg-c{position:absolute}
+.hg-tb{border-collapse:collapse;table-layout:fixed;width:100%;margin:8px 0 16px;border:1px solid var(--fg)}
+.hg-tb th{background:#333;color:#fff;font-size:12px;padding:4px 0;border:1px solid #777}.hg-tb th.t{width:40px;font-size:11px}
+.hg-tb tbody th{background:#d6d6d6;color:#111;font-weight:400;border-color:#fff}
+.hg-tb td{padding:0;border:1px solid var(--line);vertical-align:middle;height:1px}
+.hg-tb .hg-c{min-height:44px;font-size:11px;padding:4px 2px}.hg-tb .hg-c+.hg-c{border-top:1px solid #fff}.hg-tb .hg-c span{-webkit-line-clamp:4}
+#hg-panel{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:2px solid var(--fg);padding:14px 16px 20px;text-align:center;font-size:14px}
+#hg-panel p{margin:2px 0 10px;font-size:12px;color:var(--muted)}#hg-panel div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#hg-panel button{font-family:var(--sans);font-size:14px;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer}#hg-panel button.on{background:#333;color:#fff}
 </style>"""
 if os.path.exists(D('data', 'haishin', 'schedule.json')):
     sys.path.insert(0, D('tools', 'haishin'))
@@ -694,17 +718,23 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
         with open(os.path.join(_hd, 'my.ics'), 'w', encoding='utf-8', newline='') as f:
             f.write(make_ics(_sched, _my, 'https://nzanke.github.io/anime-world/haishin.html'))
     shutil.copy(D('static', 'haishin.js'), OUT)
-    HV = hashlib.sha1(open(D('static', 'haishin.js'), 'rb').read() + open(D('data', 'haishin', 'schedule.json'), 'rb').read()).hexdigest()[:8]
+    shutil.copy(D('static', 'haishin_grid.js'), OUT)
+    _hg = [D('static', 'haishin.js'), D('static', 'haishin_grid.js'), D('data', 'haishin', 'schedule.json')]
+    if os.path.exists(D('data', 'haishin', 'grid.json')):
+        shutil.copy(D('data', 'haishin', 'grid.json'), _hd)
+        _hg.append(D('data', 'haishin', 'grid.json'))
+    HV = hashlib.sha1(b''.join(open(f_, 'rb').read() for f_ in _hg)).hexdigest()[:8]
     page('haishin.html', 'アニメ配信カレンダー', f"""<h1>アニメ配信カレンダー</h1>
 <p class="lead">契約している配信サービスと見る作品を選ぶと、各話をいちばん早く見られる日時で自分用の番組表を作ります。Googleカレンダーで購読もできます。深夜は28時までその日の番組として扱います。配信予定は毎日自動で取り直します。</p>
 <p class="count" id="count"></p>
-<div id="hs-svc"></div>
 <nav class="tabs" id="hs-tabs"></nav>
+<div id="hs-svc"></div>
 <div id="hs-main"><p class="hs-note">読み込み中…</p></div>
-<p class="hs-src">配信予定の出どころ：dアニメストア・U-NEXT・DMM TV の今期アニメ一覧（公式）、Netflix・Prime Video・ABEMA ほかは各作品のウィキペディア記事の配信表と gamebiz の「放送・配信情報一覧」記事、テレビ放送は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>（<span id="hs-gen"></span>）。U-NEXT・Netflix・Prime Video などは配信開始日から毎週として出しているため、休止や時刻の変更は反映されないことがあります。視聴前に各サービスでご確認ください。</p>""",
+<p class="hs-src">放送枠の表の出どころ：地上波は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>、U-NEXTは各作品の公式ページの更新曜日・時刻。毎日2回取り直します。優先する手段の変更は、使っているブラウザに保存されます。</p>
+<p class="hs-src">ほかの表の出どころ：dアニメストア・U-NEXT・DMM TV の今期アニメ一覧（公式）、Netflix・Prime Video・ABEMA ほかは各作品のウィキペディア記事の配信表と gamebiz の「放送・配信情報一覧」記事、テレビ放送は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>（<span id="hs-gen"></span>）。U-NEXT・Netflix・Prime Video などは配信開始日から毎週として出しているため、休止や時刻の変更は反映されないことがあります。視聴前に各サービスでご確認ください。</p>""",
          crumbs=[('tools.html', 'ツール集'), (None, 'アニメ配信カレンダー')], current='tools.html', head=HAISHIN_CSS,
          desc='契約中の配信サービスで、今期アニメの各話をいちばん早く見られる日時を並べる自分用の番組表。Googleカレンダーで購読できます。',
-         script=f'<script src="haishin.js?v={HV}" data-v="{HV}"></script>')
+         script=f'<script src="haishin_grid.js?v={HV}"></script><script src="haishin.js?v={HV}" data-v="{HV}"></script>')
 
 # ツール集（スタッフランキングとクレジット表への入口）
 TOOLS = [('haishin.html', 'アニメ配信カレンダー', '契約している配信サービスと見る作品を選ぶと、各話をいちばん早く見られる日時で自分用の番組表を作ります。Googleカレンダーで購読もできます。'),

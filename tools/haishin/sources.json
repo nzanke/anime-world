@@ -1,4 +1,11 @@
 {
-  "gamebiz": ["https://gamebiz.jp/news/433270"],
-  "メモ": "gamebiz は季節ごとの「放送・配信情報一覧」記事のURL。季節が変わったら新しい記事を足す（Netflix・Prime Video の配信時刻はここから読む）"
+  "gamebiz": [
+    "https://gamebiz.jp/news/433270"
+  ],
+  "grid": {
+    "year": 2026,
+    "q": 4
+  },
+  "unext_manual": {},
+  "メモ": "gamebiz は季節ごとの「放送・配信情報一覧」記事のURL。季節が変わったら新しい記事を足す（Netflix・Prime Video の配信時刻はここから読む）。grid は放送枠の表（grid.py）で出すクール（q は 1=冬 2=春 3=夏 4=秋）。unext_manual は自動で見つからない・まちがう作品の手直し（しょぼいカレンダーの番号: U-NEXTの SID 番号。配信なしは null）"
 }
