@@ -677,10 +677,10 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&text={urllib.parse.quote(_t)}&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="haishin.css?v={HV}"></head>
 <body><header class="top"><div class="top-in">
-<div class="brand"><div><h1>{_t}</h1><p>地上波とU-NEXTの放送・配信時刻を毎日更新</p></div>
+<div class="brand"><div><h1>{_t}</h1><p>地上波と配信サービスの時刻を毎日更新</p></div>
 <details class="about"><summary>このサイトについて</summary><div class="aboutbox">
-<h2>表の見方</h2><p>深夜は28時まで前の日の番組として扱います。「組み合わせ」は、作品ごとに地上波とU-NEXTの早いほう（同時ならU-NEXT）を載せます。U-NEXTの枠を押すと最新話の再生ページが開きます。地上波を複数の局で放送する作品は、いちばん早い局です。優先する手段の変更と選んだ作品は、使っているブラウザに保存されます。</p>
-<h2>放送枠の出どころ</h2><p>地上波は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>、U-NEXTは各作品の公式ページの更新曜日・時刻。毎日2回取り直します。</p>
+<h2>表の見方</h2><p>深夜は28時まで前の日の番組として扱います。「組み合わせ」は、作品ごとに地上波と4つの配信サービスのうちいちばん早いものを載せます（同時ならU-NEXT、dアニメストア、Prime Video、Netflix、地上波の順）。U-NEXTとdアニメストアの枠を押すと最新話の再生ページ、Prime VideoとNetflixは作品ページ（番号がわからない作品は検索画面）が開きます。地上波を複数の局で放送する作品は、いちばん早い局です。優先する手段の変更と選んだ作品は、使っているブラウザに保存されます。</p>
+<h2>放送枠の出どころ</h2><p>地上波は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>、U-NEXTは各作品の公式ページの更新曜日・時刻、dアニメストアは公式の今期一覧、Prime VideoとNetflixはウィキペディアの記事の配信表など。曜日・時刻と作品ページは一度決めたら固定し、違う時刻が別の日にもう一度読めたときだけ改めます。</p>
 <h2>ほかの表の出どころ</h2><p>dアニメストア・U-NEXT・DMM TV の今期アニメ一覧（公式）、Netflix・Prime Video・ABEMA ほかは各作品のウィキペディア記事の配信表（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>）と gamebiz の「放送・配信情報一覧」記事、テレビ放送はしょぼいカレンダー（<span id="hs-gen"></span>）。配信開始日から毎週として出しているサービスでは、休止や時刻の変更が反映されないことがあります。視聴前に各サービスでご確認ください。</p>
 <h2>連絡先</h2><p>掲載内容の削除のご要望などは、X（<a href="https://x.com/bg75gf">@bg75gf</a>）までご連絡ください。</p></div></details></div>
 <nav class="nav" id="hs-tabs" aria-label="表の切り替え"></nav>

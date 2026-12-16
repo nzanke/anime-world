@@ -31,6 +31,7 @@ jobs:
           pip install -q playwright && playwright install --with-deps chromium > /dev/null
           python3 tools/haishin/grid.py tv /tmp/grid
           python3 -u tools/haishin/grid.py unext /tmp/grid
+          python3 tools/haishin/grid.py links /tmp/grid
           python3 tools/haishin/grid.py build /tmp/grid
       - name: 変わっていればサイトに置く
         env:
@@ -42,7 +43,7 @@ jobs:
           import json, subprocess
           strip = lambda d: {k: v for k, v in d.items() if k != 'generated'}
           same = True
-          for f in ('schedule.json', 'grid.json', 'unext_ids.json'):
+          for f in ('schedule.json', 'grid.json', 'unext_ids.json', 'links.json'):
               try: new = json.load(open('data/haishin/' + f))
               except Exception: continue
               try: old = json.loads(subprocess.run(['git', 'show', 'HEAD:data/haishin/' + f], capture_output=True, text=True).stdout)
