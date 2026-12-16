@@ -228,18 +228,19 @@
 
   // ------------------------------------------------------------ 全体
   function renderTabs() {
-    var T = (G ? [['grid', '放送枠の表']] : []).concat([['fast', '最速の週間表'], ['week', 'これから7日間'], ['works', '作品を選ぶ（' + sel.length + '）'], ['cal', 'カレンダー']]);
-    $('#hs-tabs').innerHTML = T.map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '">' + t[1] + '</a>'; }).join('');
+    var T = (G ? [['grid', '放送枠の表', '放送枠']] : []).concat([['fast', '最速の週間表', '最速'], ['week', 'これから7日間', '7日間'], ['works', '作品を選ぶ（' + sel.length + '）', '作品を選ぶ'], ['cal', 'カレンダー']]);
+    $('#hs-tabs').innerHTML = T.map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '">' + (t[2] ? '<span class="lg">' + t[1] + '</span><span class="sh">' + t[2] + '</span>' : t[1]) + '</a>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#hs-tabs a'), function (a) { a.onclick = function (e) { e.preventDefault(); view = a.dataset.v; LS.set('hs_view2', view); render(); }; });
   }
   function render() {
     if (view === 'grid' && !G) view = 'fast';
     renderTabs();
-    $('#hs-svc').hidden = view === 'grid';
-    if (view === 'grid') { HSGrid.render($('#hs-main'), $('#count'), G); return; }
+    $('#hs-svc').hidden = $('#count').hidden = view === 'grid';
+    if (view === 'grid') { HSGrid.render($('#hs-main'), G); return; }
     renderSvc();
     if (view === 'works') renderWorks(); else if (view === 'cal') renderCal(); else if (view === 'week') renderWeek(); else renderFast();
   }
+  document.addEventListener('click', function (e) { var d = $('.about'); if (d.open && !d.contains(e.target)) d.open = false; });
   var V = (document.currentScript && document.currentScript.dataset.v) || '';
   Promise.all([
     fetch('haishin/schedule.json?v=' + V).then(function (r) { return r.json(); }),

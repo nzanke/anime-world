@@ -1,7 +1,7 @@
 // 放送枠の表：地上波／U-NEXT／組み合わせ（作品ごとに早いほうを1回だけ。優先は作品ごとに変えられる）
 window.HSGrid = (function () {
   'use strict';
-  var WD = '月火水木金土日', EVE = 22 * 60, data, root, cnt, edit = false;
+  var WD = '月火水木金土日', EVE = 22 * 60, data, root, edit = false;
   var CH = { 'TOKYO MX': 'mx', 'テレビ東京': 'tx', '日本テレビ': 'ntv', 'TBS': 'tbs', 'フジテレビ': 'cx', 'テレビ朝日': 'ex', 'NHK総合': 'nhk', 'NHK Eテレ': 'nhk', 'U-NEXT': 'un' };
   var get = function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -52,7 +52,7 @@ window.HSGrid = (function () {
   // 広い画面：時刻の位置にそのまま置く（重なる番組は横に並べる）
   function timeline(cs) {
     var H = 62, hi = Math.max.apply(null, cs.map(function (c) { return c.m + 30; }).concat([26 * 60 + 30])); hi = Math.ceil(hi / 30) * 30;
-    var n = (hi - EVE) / 30, h = '<div class="hg-tl"><div class="hg-h">時間帯</div>';
+    var n = (hi - EVE) / 30, h = '<div class="gwrap"><div class="hg-tl"><div class="hg-h">時間帯</div>';
     for (var d = 0; d < 7; d++) h += '<div class="hg-h' + cls(d) + '">' + WD[d] + '曜</div>';
     h += '<div class="hg-times">';
     for (var i = 0; i < n; i++) h += '<div style="height:' + H + 'px">' + hm(EVE + i * 30) + '</div>';
@@ -75,7 +75,7 @@ window.HSGrid = (function () {
       });
       h += '</div>';
     }
-    return h + '</div>';
+    return h + '</div></div>';
   }
   // せまい画面・22時より前：30分ごとの行に積む
   function table(cs, days, always) {
@@ -83,13 +83,13 @@ window.HSGrid = (function () {
     cs.forEach(function (c) { if (days.indexOf(c.wd) >= 0) { var r = Math.floor(c.m / (always ? 60 : 30)) * (always ? 60 : 30); (rows[r] = rows[r] || []).push(c); } });
     var ks = Object.keys(rows).map(Number).sort(function (a, b) { return a - b; });
     if (!ks.length) return '';
-    return '<table class="hg-tb"><thead><tr><th class="t">時間</th>' + days.map(function (d) { return '<th class="' + cls(d) + '">' + WD[d] + '曜</th>'; }).join('') + '</tr></thead><tbody>' + ks.map(function (k) {
+    return '<div class="gwrap"><table class="hg-tb"><thead><tr><th class="t">時間</th>' + days.map(function (d) { return '<th class="' + cls(d) + '">' + WD[d] + '曜</th>'; }).join('') + '</tr></thead><tbody>' + ks.map(function (k) {
       return '<tr><th class="t">' + (always ? Math.floor(k / 60) + '時' : hm(k)) + '</th>' + days.map(function (d) { return '<td>' + rows[k].filter(function (c) { return c.wd === d; }).map(function (c) { return cell(c, '', always); }).join('') + '</td>'; }).join('') + '</tr>';
-    }).join('') + '</tbody></table>';
+    }).join('') + '</tbody></table></div>';
   }
   function panel(w) {
     var p = document.getElementById('hg-panel'), a = auto(w), cur = pref[w.id] || 'auto', tv = w.tv[0];
-    function b(k, t) { return '<button type="button" data-k="' + k + '"' + (cur === k ? ' class="on"' : '') + '>' + t + '</button>'; }
+    function b(k, t) { return '<button type="button" data-k="' + k + '"' + ' class="pbtn' + (cur === k ? ' on' : '') + '">' + t + '</button>'; }
     p.innerHTML = '<b>' + esc(w.t) + '</b><p>U-NEXTは' + gapText(tv.d) + (tv.guess ? '（曜日からの推定）' : '') + '</p><div>' + b('auto', '自動（' + (a === 'un' ? 'U-NEXT' : '地上波') + '）') + b('tv', esc(tv.ch) + ' ' + at(tv)) + b('un', 'U-NEXT ' + at(w.un)) + b('', '閉じる') + '</div>';
     p.hidden = false;
     Array.prototype.forEach.call(p.querySelectorAll('button'), function (x) {
@@ -101,8 +101,9 @@ window.HSGrid = (function () {
     var cs = cells(), eve = cs.filter(function (c) { return c.m >= EVE; }), day = cs.filter(function (c) { return c.m < EVE; });
     var wide = window.innerWidth >= 900, A = [0, 1, 2, 3], B = [4, 5, 6], all = A.concat(B);
     var chs = {}; cs.forEach(function (c) { chs[c.k === 'un' ? 'U-NEXT' : c.w.tv[0].ch] = 1; });
-    var h = '<div class="hg-bar"><div class="hg-seg">' + [['mix', '組み合わせ'], ['tv', '地上波'], ['un', 'U-NEXT']].map(function (t) { return '<button type="button" data-m="' + t[0] + '"' + (mode === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
-      (mode === 'mix' ? '<button type="button" class="hs-mini" id="hg-edit">' + (edit ? '変更を終える' : '優先する手段を変える') + '</button>' + (edit && Object.keys(pref).length ? '<button type="button" class="hs-mini" id="hg-reset">全部を自動に戻す</button>' : '') : '') + '</div>' +
+    var h = '<div class="dbar"><div class="seg">' + [['mix', '組み合わせ'], ['tv', '地上波'], ['un', 'U-NEXT']].map(function (t) { return '<button type="button" data-m="' + t[0] + '"' + (mode === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="dday">' + data.cour[0] + '年' + '冬春夏秋'[data.cour[1] - 1] + '・<b>' + cs.length + '</b>作品・' + data.generated.slice(5).replace('-', '/').replace('T', ' ') + ' 取得</div>' +
+      (mode === 'mix' ? '<div class="dbtn">' + (edit && Object.keys(pref).length ? '<button type="button" class="pbtn" id="hg-reset">全部を自動に戻す</button>' : '') + '<button type="button" class="pbtn' + (edit ? ' act' : '') + '" id="hg-edit">' + (edit ? '変更を終える' : '優先を変える') + '</button></div>' : '') + '</div>' +
       '<div class="hg-leg">' + ['TOKYO MX', 'テレビ東京', '日本テレビ', 'TBS', 'フジテレビ', 'テレビ朝日', 'NHK総合', 'NHK Eテレ', 'U-NEXT'].filter(function (c) { return chs[c]; }).map(function (c) { return '<span class="hgc-' + CH[c] + '">' + c + '</span>'; }).join('') + '</div>' +
       '<p class="hs-note">' + (edit ? '作品を押すと、地上波とU-NEXTのどちらで表に載せるかを選べます。色の薄い作品は片方しかありません。' : mode === 'tv' ? '関東の地上波。複数の局で放送する作品は、いちばん早い局です。' : (mode === 'mix' ? '作品ごとに早いほうを載せています（同時ならU-NEXT）。' : '') + 'U-NEXTの枠を押すと最新話の再生ページが開きます。') + '</p>';
     h += wide ? timeline(eve) : table(eve, A) + table(eve, B);
@@ -110,14 +111,13 @@ window.HSGrid = (function () {
     var nt = data.works.filter(function (w) { return w.un && w.un.m == null && mode !== 'tv'; });
     if (nt.length) h += '<p class="hs-note">U-NEXTの更新時刻が作品ページに出ていない作品：' + nt.map(function (w) { return '<a href="' + link(w.un) + '" target="_blank" rel="noopener">' + esc(w.t) + '</a>' + (w.un.wd != null ? '（' + WD[w.un.wd] + '曜更新）' : ''); }).join('、') + '</p>';
     root.innerHTML = h + '<div id="hg-panel" hidden></div>';
-    cnt.textContent = data.cour[0] + '年' + '冬春夏秋'[data.cour[1] - 1] + 'アニメ　' + cs.length + '作品　' + data.generated.slice(5).replace('-', '/').replace('T', ' ') + ' 取得';
-    Array.prototype.forEach.call(root.querySelectorAll('.hg-seg button'), function (b) { b.onclick = function () { mode = b.dataset.m; set('hs_grid', mode); draw(); }; });
+    Array.prototype.forEach.call(root.querySelectorAll('.seg button'), function (b) { b.onclick = function () { mode = b.dataset.m; set('hs_grid', mode); draw(); }; });
     var e = document.getElementById('hg-edit'), r = document.getElementById('hg-reset');
     if (e) e.onclick = function () { edit = !edit; draw(); };
     if (r) r.onclick = function () { pref = {}; set('hs_pref', pref); draw(); };
     Array.prototype.forEach.call(root.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { panel(data.works.filter(function (w) { return w.id === b.dataset.id; })[0]); }; });
   }
   var last = window.innerWidth >= 900;
-  window.addEventListener('resize', function () { var n = window.innerWidth >= 900; if (n !== last) { last = n; if (root && root.querySelector('.hg-bar')) draw(); } });
-  return { render: function (el, c, d) { root = el; cnt = c; data = d; draw(); } };
+  window.addEventListener('resize', function () { var n = window.innerWidth >= 900; if (n !== last) { last = n; if (root && root.querySelector('.dbar')) draw(); } });
+  return { render: function (el, d) { root = el; data = d; draw(); } };
 })();
