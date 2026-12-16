@@ -61,14 +61,14 @@ a.hg-c:hover,button.hg-c:hover{filter:brightness(.94)}button.hg-c{cursor:pointer
 .hg-tl{display:grid}
 .hg-h,.hg-tb thead th{background:#333;color:#fff;font-weight:700;font-size:11px;line-height:1.5;text-align:center;padding:3px 0}
 .hg-h+.hg-h,.hg-tb thead th+th{border-left:1px solid var(--card)}
-.hg-times div,.hg-tb tbody th{background:#d6d6d6;color:#16181d;font:11px var(--num);border-top:1px solid var(--card)}
+.hg-times div,.hg-tb tbody th{padding:0;background:#d6d6d6;color:#16181d;font:11px var(--num);border-top:1px solid var(--card)}
 .hg-times div{display:flex;align-items:center;justify-content:center}
 .hg-col{position:relative;border-left:1px solid var(--card);border-top:1px solid var(--card)}
 .hg-col .hg-c{position:absolute}
 .hg-tb{border-collapse:collapse;table-layout:fixed;width:100%}
 .hg-tb th.t{width:44px}
-.hg-tb td{padding:0;border-left:1px solid var(--card);border-top:1px solid var(--card);vertical-align:middle;height:1px}
-.hg-r{display:flex;height:100%;min-height:24px}.hg-r .hg-c{flex:1 1 0;min-width:0;width:auto}.hg-r .hg-c+.hg-c{border-left:1px solid var(--card)}
+.hg-tb td{padding:0;border-left:1px solid var(--card);border-top:1px solid var(--card);vertical-align:top}
+.hg-r{display:flex}.hg-r .hg-c{flex:1 1 0;min-width:0;width:auto}.hg-r .hg-c+.hg-c{border-left:1px solid var(--card)}
 #hg-panel form{display:flex;gap:8px;justify-content:center;max-width:520px;margin:8px auto 12px}#hg-panel input{flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);font-size:16px}
 #hg-panel .vh{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 details.hs-note summary{cursor:pointer}
@@ -118,6 +118,6 @@ details.hs-note summary{cursor:pointer}
   .dbar{gap:6px 8px}.dbar .dday{order:3;width:100%}.hg-leg{font-size:10px;gap:3px}.hg-leg span{padding:0 5px}
   .seg{height:32px;padding:3px;gap:2px}.seg button{font-size:13px;padding:0 8px}
   .dbar .pbtn{height:32px;font-size:13px;padding:0 8px}
-  .hg-h,.hg-tb thead th{padding:2px 0;font-size:9px}.hg-tb th.t{width:34px}.hg-tb tbody th,.hg-times div{font-size:9px}.hg-r{min-height:20px}
+  .hg-h,.hg-tb thead th{padding:2px 0;font-size:9px}.hg-tb th.t{width:34px}.hg-tb tbody th,.hg-times div{font-size:9px}
   #hs-svc{padding:12px}.hs-k{flex-basis:100%}
 }
