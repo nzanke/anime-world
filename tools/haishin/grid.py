@@ -225,6 +225,11 @@ def build(raw):
                 if nx and hm and not p.get('nextTime'): nx = nx[:11] + '%02d:%02d' % tuple(hm)
                 if nx and wd is None: wd = dt.datetime.fromisoformat(nx).weekday()
                 if nx and hm is None and p.get('nextTime'): hm = [int(nx[11:13]), int(nx[14:16])]
+                # 更新時刻はページから一時的に消えることがある。前に読めた時刻を、曜日が同じなら引き継ぐ
+                ou = (old.get(w['id']) or {}).get('un') or {}
+                if hm is None and wd is not None and ou.get('m') is not None and ou.get('sid') == 'SID' + w['sid']:
+                    t0 = dt.datetime(2026, 1, 5 + ou['wd']) + D(minutes=ou['m'])
+                    if t0.weekday() == wd: hm = [t0.hour, t0.minute]
                 if wd is not None and hm:
                     s = slot(dt.datetime(2026, 1, 5 + wd, hm[0] % 24, hm[1]) + D(days=hm[0] // 24))
                     u = {'wd': s[0], 'm': s[1], 'sid': 'SID' + w['sid'], 'ed': p.get('ed'), 'n': p.get('n'), 'label': p.get('label', ''), 'next': nx, 'svod': p.get('svod', True)}
