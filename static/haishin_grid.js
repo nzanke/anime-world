@@ -45,7 +45,7 @@ window.HSGrid = (function () {
     return l.join('\n');
   }
   function cell(c, style) {
-    var t = '<span>' + esc(c.w.n || c.w.t) + '</span>';
+    var t = '<span' + (/\n/.test(c.w.n) ? ' class="br"' : '') + '>' + esc(c.w.n || c.w.t) + '</span>';
     var a = ' class="hg-c hgc-' + c.c + (c.one ? ' one' : '') + (edit && c.fix ? ' fix' : '') + '" title="' + esc(tip(c)) + '"' + (style ? ' style="' + style + '"' : '');
     if (edit) return '<button type="button" data-id="' + c.w.id + '"' + a + '>' + t + '</button>';
     return c.k === 'un' ? '<a href="' + link(c.w.un) + '" target="_blank" rel="noopener"' + a + '>' + t + '</a>' : '<div' + a + '>' + t + '</div>';
@@ -115,7 +115,8 @@ window.HSGrid = (function () {
     data.works.forEach(function (w) { var v = w.id in mine.e ? mine.e[w.id] : (names[w.id] || {})['略称']; w.n = v || ''; });
   }
   function rename(w, v) {
-    v = v.trim(); if (v === w.t) v = '';
+    // 改行は表でもその位置で改行する。空の行と行の端の空白は落とす
+    v = v.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).join('\n'); if (v === w.t) v = '';
     if (v === (w.n || '')) return;
     if (mine.at) mine.at = 0;
     mine.e[w.id] = v; set('hs_names', mine); applyNames();
@@ -156,7 +157,7 @@ window.HSGrid = (function () {
   function panel(w) {
     var p = document.getElementById('hg-panel'), cur = pref[w.id] || 'auto', tv = w.tv[0];
     function b(k, t) { return '<button type="button" data-k="' + k + '"' + ' class="pbtn' + (cur === k ? ' on' : '') + '">' + t + '</button>'; }
-    p.innerHTML = '<b>' + esc(w.t) + '</b><form><input id="hg-name" type="text" autocomplete="off" aria-label="略称" placeholder="略称（空なら正式な題名）" value="' + esc(w.n || '') + '"><button class="pbtn on">決定</button><button type="button" class="pbtn" data-k="">閉じる</button></form>' +
+    p.innerHTML = '<b>' + esc(w.t) + '</b><form><textarea id="hg-name" rows="3" aria-label="表に出す題名" placeholder="空なら正式な題名">' + esc(w.n || w.t) + '</textarea><button class="pbtn on">決定</button><button type="button" class="pbtn" data-k="">閉じる</button></form><p>改行した位置で、表でも改行します。空にすると正式な題名に戻ります。</p>' +
       '<p>' + w.tv.map(function (t) { return esc(t.ch) + ' ' + at(t); }).concat(timed(w) ? ['U-NEXT ' + at(w.un)] : []).join('　') + '</p>' +
       (both(w) && mode === 'mix' ? '<p>どちらで表に載せるか（U-NEXTは' + gapText(tv.d) + (tv.guess ? '・曜日からの推定' : '') + '）</p><div>' + b('auto', '自動（' + (auto(w) === 'un' ? 'U-NEXT' : '地上波') + '）') + b('tv', esc(tv.ch) + ' ' + at(tv)) + b('un', 'U-NEXT ' + at(w.un)) + '</div>' : '');
     p.hidden = false;
@@ -185,7 +186,7 @@ window.HSGrid = (function () {
       '<div class="dday">' + data.cour[0] + '年' + '冬春夏秋'[data.cour[1] - 1] + '・<b>' + cs.length + '</b>作品・' + data.generated.slice(5).replace('-', '/').replace('T', ' ') + ' 取得</div>' +
       '<div class="dbtn">' + (edit && mode === 'mix' && Object.keys(pref).length ? '<button type="button" class="pbtn" id="hg-reset">優先を全部自動に</button>' : '') + '<button type="button" class="pbtn' + (edit ? ' act' : '') + '" id="hg-edit">' + (edit ? '編集を終える' : '編集') + '</button></div></div>' +
       '<div class="hg-leg">' + ['TOKYO MX', 'テレビ東京', '日本テレビ', 'TBS', 'フジテレビ', 'テレビ朝日', 'NHK総合', 'NHK Eテレ', 'U-NEXT'].filter(function (c) { return chs[c]; }).map(function (c) { return '<span class="hgc-' + CH[c] + '">' + (wide ? c : SHORT[c] || c) + '</span>'; }).join('') + '</div>' +
-      (edit || msg || unsaved() ? '<p class="hs-note">' + (msg ? esc(msg) : edit ? '作品を押すと、略称と、地上波・U-NEXTのどちらで載せるかを変えられます。' : '保存していない略称が' + unsaved() + '件あります。「編集」→「編集を終える」で保存します。') + '</p>' : '');
+      (edit || msg || unsaved() ? '<p class="hs-note">' + (msg ? esc(msg) : edit ? '作品を押すと、題名（略称・改行）と、地上波・U-NEXTのどちらで載せるかを変えられます。' : '保存していない略称が' + unsaved() + '件あります。「編集」→「編集を終える」で保存します。') + '</p>' : '');
     h += wide ? timeline(eve, all, true) : timeline(eve, A) + timeline(eve, B);
     if (day.length) h += '<h3>21時より前</h3>' + (wide ? table(day, all, true) : table(day, A) + table(day, B));
     var nt = data.works.filter(function (w) { return w.un && w.un.m == null && mode !== 'tv'; });
