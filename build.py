@@ -659,6 +659,8 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
         _hg.append(D('data', 'haishin', 'grid.json'))
     HV = hashlib.sha1(b''.join(open(f_, 'rb').read() for f_ in _hg)).hexdigest()[:8]
     # 見た目は漫画ランキング（manga-ranking）にそろえた独立の画面。page() の共通の枠は使わない
+    # 英数字・半角記号だけを BIZ UDゴシックで読み込み、残り（日本語）は BIZ UDPゴシックに回す
+    _ascii = urllib.parse.quote(''.join(map(chr, range(32, 127))), safe='')
     _t, _d = 'アニメ配信カレンダー', '今期アニメの放送枠を、地上波・U-NEXT・両方の組み合わせで並べた週間表。U-NEXTの枠から最新話の再生ページを開けます。'
     LEADS['haishin.html'] = (_t, _d + '契約している配信サービスの中で、各話をいちばん早く見られる日時も出します。')
     with open(os.path.join(OUT, 'haishin.html'), 'w', encoding='utf-8') as f:
@@ -667,7 +669,8 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_t}</title><meta name="description" content="{_d}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&text={_ascii}&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&text={urllib.parse.quote(_t)}&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="haishin.css?v={HV}"></head>
 <body><header class="top"><div class="top-in">

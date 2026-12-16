@@ -248,6 +248,8 @@
     fetch('haishin/grid.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
   ]).then(function (a) {
     D = a[0]; MY = a[1]; G = a[2];
+    // 作品名の全角英数字は半角に、半角カナは全角にそろえる（表示だけ）
+    [D, G].forEach(function (x) { if (x) x.works.forEach(function (w) { w.t = w.t.replace(/[０-９Ａ-Ｚａ-ｚ]|[\uFF61-\uFF9F]+/g, function (c) { return c.normalize('NFKC'); }); }); });
     D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
     svc = LS.get('hs_svc', null) || (MY && MY.services) || DEF_SVC.slice();
     sel = LS.get('hs_sel', null) || (MY && MY.works !== 'all' && MY.works) || [];
