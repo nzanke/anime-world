@@ -53,23 +53,21 @@ h2{font-size:16px;margin:24px 0 8px}h3{font-size:13px;margin:16px 0 6px}
 .hg-leg{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;font-size:11px;line-height:1.5}.hg-leg span{padding:1px 8px;border-radius:var(--r-sm);color:#16181d}
 .hgc-mx{background:#d2edfb}.hgc-tx{background:#fdfac0}.hgc-ntv{background:#f8d7ad}.hgc-tbs{background:#aec4fa}.hgc-cx{background:#d0e8b8}.hgc-ex{background:#f2b8b3}.hgc-nhk{background:#d4d4d4}.hgc-un{background:#e3d3f4}
 .gwrap{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;margin:0 0 12px}
-.hg-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;padding:1px 2px;border:0;border-radius:0;overflow:hidden;color:#16181d;text-decoration:none;text-align:center;font:11px/1.2 var(--sans);overflow-wrap:anywhere}
+.hg-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;padding:0 1px;border:0;border-radius:0;overflow:hidden;color:#16181d;text-decoration:none;text-align:center;font:11px/1.1 var(--sans);overflow-wrap:anywhere}
 a.hg-c:hover,button.hg-c:hover{filter:brightness(.94)}button.hg-c{cursor:pointer}.hg-c.fix{outline:2px solid #16181d;outline-offset:-2px}
-.hg-c span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hg-c span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;clip-path:inset(0 0 1px)}
 .hg-c i{font:9px/1.1 var(--num)}
+.hg-g{background:var(--card);border:1px solid var(--fg);margin:0 0 12px}
 .hg-tl{display:grid}
-.hg-h,.hg-tb thead th{background:var(--head);color:var(--sub);font-weight:700;font-size:11px;line-height:1.5;text-align:center;padding:3px 0}
-.hg-h{border-left:1px solid var(--line);border-bottom:1px solid var(--line-strong)}.hg-h:first-child{border-left:0}
-.hg-times div{display:flex;align-items:center;justify-content:center;font:700 11px var(--num);background:var(--head);color:var(--sub);border-bottom:1px solid var(--line)}
-.hg-times div:last-child{border-bottom:0}
-.hg-col{position:relative;border-left:1px solid var(--line)}.hg-col u{position:absolute;left:0;right:0;height:1px;background:var(--line)}
+.hg-h,.hg-tb thead th{background:#333;color:#fff;font-weight:700;font-size:11px;line-height:1.5;text-align:center;padding:3px 0}
+.hg-h+.hg-h,.hg-tb thead th+th{border-left:1px solid var(--card)}
+.hg-times div,.hg-tb tbody th{background:#d6d6d6;color:#16181d;font:11px var(--num);border-top:1px solid var(--card)}
+.hg-times div{display:flex;align-items:center;justify-content:center}
+.hg-col{position:relative;border-left:1px solid var(--card);border-top:1px solid var(--card)}
 .hg-col .hg-c{position:absolute}
 .hg-tb{border-collapse:collapse;table-layout:fixed;width:100%}
-.hg-tb th,.hg-tb td{border:1px solid var(--line)}
-.hg-tb tr>*:first-child{border-left:0}.hg-tb tr>*:last-child{border-right:0}
-.hg-tb thead th{border-top:0;border-bottom-color:var(--line-strong)}.hg-tb tbody tr:last-child>*{border-bottom:0}
-.hg-tb th.t{width:48px}.hg-tb tbody th{background:var(--head);color:var(--sub);font:700 11px var(--num)}
-.hg-tb td{padding:0;vertical-align:middle;height:1px}
+.hg-tb th.t{width:44px}
+.hg-tb td{padding:0;border-left:1px solid var(--card);border-top:1px solid var(--card);vertical-align:middle;height:1px}
 .hg-r{display:flex;height:100%;min-height:24px}.hg-r .hg-c{flex:1 1 0;min-width:0;width:auto}.hg-r .hg-c+.hg-c{border-left:1px solid var(--card)}
 #hg-panel form{display:flex;gap:8px;justify-content:center;max-width:520px;margin:8px auto 12px}#hg-panel input{flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg);font-size:16px}
 #hg-panel .vh{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
@@ -120,6 +118,6 @@ details.hs-note summary{cursor:pointer}
   .dbar{gap:6px 8px}.dbar .dday{order:3;width:100%}.hg-leg{font-size:10px;gap:3px}.hg-leg span{padding:0 5px}
   .seg{height:32px;padding:3px;gap:2px}.seg button{font-size:13px;padding:0 8px}
   .dbar .pbtn{height:32px;font-size:13px;padding:0 8px}
-  .hg-h,.hg-tb thead th{padding:4px 0;font-size:10px}.hg-tb th.t{width:34px}.hg-tb tbody th,.hg-times div{font-size:10px}
+  .hg-h,.hg-tb thead th{padding:2px 0;font-size:9px}.hg-tb th.t{width:34px}.hg-tb tbody th,.hg-times div{font-size:9px}.hg-r{min-height:20px}
   #hs-svc{padding:12px}.hs-k{flex-basis:100%}
 }

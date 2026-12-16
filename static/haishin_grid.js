@@ -25,7 +25,7 @@ window.HSGrid = (function () {
     return false;
   }
   function link(u) { return 'https://video.unext.jp/' + (u.ed && !passed(u) ? 'play/' + u.sid + '/' + u.ed : 'title/' + u.sid); }
-  // 置く位置は15分きざみの近いほうにそろえる（24:26→24:30、25:05→25:00）。実際の時刻は枠の中に小さく出す
+  // 置く位置は15分きざみの近いほうにそろえる（24:26→24:30、25:05→25:00）。実際の時刻は「編集」で番組を押すと出る
   function cells() {
     var out = [];
     data.works.forEach(function (w) {
@@ -45,26 +45,20 @@ window.HSGrid = (function () {
     return l.join('\n');
   }
   function cell(c, style, clamp) {
-    var t = (c.m % 30 ? '<i>' + hm(c.m) + '</i>' : '') + '<span' + (clamp ? ' style="-webkit-line-clamp:' + clamp + '"' : '') + '>' + esc(c.w.n || c.w.t) + '</span>';
+    var t = '<span' + (clamp ? ' style="-webkit-line-clamp:' + clamp + '"' : '') + '>' + esc(c.w.n || c.w.t) + '</span>';
     var a = ' class="hg-c hgc-' + c.c + (edit && c.fix ? ' fix' : '') + '" title="' + esc(tip(c)) + '"' + (style ? ' style="' + style + '"' : '');
     if (edit) return '<button type="button" data-id="' + c.w.id + '"' + a + '>' + t + '</button>';
     return c.k === 'un' ? '<a href="' + link(c.w.un) + '" target="_blank" rel="noopener"' + a + '>' + t + '</a>' : '<div' + a + '>' + t + '</div>';
   }
   // 横に並ぶ数で文字の大きさを決める
-  function size(n, wide) { return (wide ? [11, 9.5, 8.5] : [10, 8.5, 8])[Math.min(n, 3) - 1]; }
-  // 題名を入れるのに要る高さ（px）。半角は0.5文字分
-  function need(c, f, w, max) {
-    var t = c.w.n || c.w.t, len = 0, per = Math.max(1, Math.floor((w - 5) / f * 2) / 2);
-    for (var i = 0; i < t.length; i++) len += t.charCodeAt(i) < 128 ? 0.5 : 1;
-    return Math.min(max, Math.ceil(len / per) * f * 1.2 + 4 + (c.m % 30 ? 10 : 0));
-  }
-  // 21時から：時刻の位置に置き、重なる番組は横に並べる。行の高さは中身に合わせ、番組のない行は細くする
+  function size(n, wide) { return (wide ? [11, 9.5, 8.5] : [8.5, 8, 7])[Math.min(n, 3) - 1]; }
+  // 21時から：時刻の位置に置き、重なる番組は横に並べる。行の高さは均一
   function timeline(cs, days, wide) {
     cs = cs.filter(function (c) { return days.indexOf(c.wd) >= 0; });
     if (!cs.length) return '';
-    var tw = wide ? 44 : 34, cw = (root.clientWidth - tw - 2) / days.length, max = wide ? 40 : 46;
+    var tw = wide ? 44 : 34, RH = wide ? 42 : 32;
     var n = Math.ceil((Math.max.apply(null, cs.map(function (c) { return c.s; })) + 30 - EVE) / 30), H = [], top = [0], by = {};
-    for (var i = 0; i < n; i++) H.push(15);
+    for (var i = 0; i < n; i++) H.push(RH);
     days.forEach(function (d) {
       var l = cs.filter(function (c) { return c.wd === d; }), groups = [], end = -1;
       l.forEach(function (c) {
@@ -78,24 +72,19 @@ window.HSGrid = (function () {
           var N = ends.length, sp = 1;       // 右どなりが空いていれば、そこまで広げる
           while (c.lane + sp < N && !g.some(function (o) { return o.lane === c.lane + sp && Math.abs(o.s - c.s) < 30; })) sp++;
           c.f = size(Math.ceil(N / sp), wide); c.x = 100 / N * c.lane; c.w2 = 100 / N * sp;
-          var q = need(c, c.f, cw * c.w2 / 100, max), r0 = Math.floor((c.s - EVE) / 30), fr = c.s % 30 / 30;
-          if (1 - fr >= 0.2) H[r0] = Math.max(H[r0], q);
-          if (fr >= 0.2) H[r0 + 1] = Math.max(H[r0 + 1], q);
         });
       });
       by[d] = l;
     });
-    H = H.map(Math.round);
     H.forEach(function (x, i) { top.push(top[i] + x); });
     function pos(m) { var i = Math.floor((m - EVE) / 30); return i >= n ? top[n] : top[i] + (m - EVE) % 30 / 30 * H[i]; }
-    var lines = top.slice(1, n).map(function (y) { return '<u style="top:' + (y - 1) + 'px"></u>'; }).join('');
-    return '<div class="gwrap"><div class="hg-tl" style="grid-template-columns:' + tw + 'px repeat(' + days.length + ',minmax(0,1fr))"><div class="hg-h">時間</div>' +
+    return '<div class="hg-g"><div class="hg-tl" style="grid-template-columns:' + tw + 'px repeat(' + days.length + ',minmax(0,1fr))"><div class="hg-h">時間</div>' +
       days.map(function (d) { return '<div class="hg-h">' + WD[d] + '曜</div>'; }).join('') +
       '<div class="hg-times">' + H.map(function (x, i) { return '<div style="height:' + x + 'px">' + hm(EVE + i * 30) + '</div>'; }).join('') + '</div>' +
       days.map(function (d) {
-        return '<div class="hg-col" style="height:' + top[n] + 'px">' + lines + by[d].map(function (c) {
+        return '<div class="hg-col" style="height:' + top[n] + 'px">' + by[d].map(function (c) {
           var y = pos(c.s), h = pos(c.s + 30) - y - 1;
-          return cell(c, 'top:' + y + 'px;height:' + h + 'px;left:' + c.x + '%;width:calc(' + c.w2 + '% - 1px);font-size:' + c.f + 'px', Math.max(1, Math.floor((h - 2 - (c.m % 30 ? 9 : 0)) / (c.f * 1.2))));
+          return cell(c, 'top:' + y + 'px;height:' + h + 'px;left:' + c.x + '%;width:calc(' + c.w2 + '% - 1px);font-size:' + c.f + 'px', Math.max(1, Math.floor(h / (c.f * 1.1))));
         }).join('') + '</div>';
       }).join('') + '</div></div>';
   }
@@ -105,10 +94,10 @@ window.HSGrid = (function () {
     cs.forEach(function (c) { if (days.indexOf(c.wd) >= 0) { var r = Math.floor(c.s / 30) * 30; (rows[r] = rows[r] || []).push(c); } });
     var ks = Object.keys(rows).map(Number).sort(function (a, b) { return a - b; });
     if (!ks.length) return '';
-    return '<div class="gwrap"><table class="hg-tb"><thead><tr><th class="t">時間</th>' + days.map(function (d) { return '<th>' + WD[d] + '曜</th>'; }).join('') + '</tr></thead><tbody>' + ks.map(function (k) {
+    return '<div class="hg-g"><table class="hg-tb"><thead><tr><th class="t">時間</th>' + days.map(function (d) { return '<th>' + WD[d] + '曜</th>'; }).join('') + '</tr></thead><tbody>' + ks.map(function (k) {
       return '<tr><th class="t">' + hm(k) + '</th>' + days.map(function (d) {
         var l = rows[k].filter(function (c) { return c.wd === d; });
-        return '<td>' + (l.length ? '<div class="hg-r">' + l.map(function (c) { return cell(c, 'font-size:' + size(l.length, wide) + 'px', l.length > 1 ? 4 : 2); }).join('') + '</div>' : '') + '</td>';
+        return '<td>' + (l.length ? '<div class="hg-r">' + l.map(function (c) { return cell(c, 'font-size:' + size(l.length, wide) + 'px', 3); }).join('') + '</div>' : '') + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody></table></div>';
   }
@@ -165,6 +154,7 @@ window.HSGrid = (function () {
     var p = document.getElementById('hg-panel'), cur = pref[w.id] || 'auto', tv = w.tv[0];
     function b(k, t) { return '<button type="button" data-k="' + k + '"' + ' class="pbtn' + (cur === k ? ' on' : '') + '">' + t + '</button>'; }
     p.innerHTML = '<b>' + esc(w.t) + '</b><form><input id="hg-name" type="text" autocomplete="off" aria-label="略称" placeholder="略称（空なら正式な題名）" value="' + esc(w.n || '') + '"><button class="pbtn on">決定</button><button type="button" class="pbtn" data-k="">閉じる</button></form>' +
+      '<p>' + w.tv.map(function (t) { return esc(t.ch) + ' ' + at(t); }).concat(timed(w) ? ['U-NEXT ' + at(w.un)] : []).join('　') + '</p>' +
       (both(w) && mode === 'mix' ? '<p>どちらで表に載せるか（U-NEXTは' + gapText(tv.d) + (tv.guess ? '・曜日からの推定' : '') + '）</p><div>' + b('auto', '自動（' + (auto(w) === 'un' ? 'U-NEXT' : '地上波') + '）') + b('tv', esc(tv.ch) + ' ' + at(tv)) + b('un', 'U-NEXT ' + at(w.un)) + '</div>' : '');
     p.hidden = false;
     var input = document.getElementById('hg-name');
