@@ -657,6 +657,9 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
     if os.path.exists(D('data', 'haishin', 'grid.json')):
         shutil.copy(D('data', 'haishin', 'grid.json'), _hd)
         _hg.append(D('data', 'haishin', 'grid.json'))
+    if os.path.exists(D('content', 'haishin_names.json')):      # 放送枠の表で使う略称（ページの「編集」で書き換わる）
+        shutil.copy(D('content', 'haishin_names.json'), os.path.join(_hd, 'names.json'))
+        _hg.append(D('content', 'haishin_names.json'))
     HV = hashlib.sha1(b''.join(open(f_, 'rb').read() for f_ in _hg)).hexdigest()[:8]
     # 見た目は漫画ランキング（manga-ranking）にそろえた独立の画面。page() の共通の枠は使わない
     # 英数字・半角記号だけを BIZ UDゴシックで読み込み、残り（日本語）は BIZ UDPゴシックに回す
@@ -676,7 +679,7 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
 <body><header class="top"><div class="top-in">
 <div class="brand"><div><h1>{_t}</h1><p>地上波とU-NEXTの放送・配信時刻を毎日更新</p></div>
 <details class="about"><summary>このサイトについて</summary><div class="aboutbox">
-<h2>表の見方</h2><p>深夜は28時まで前の日の番組として扱います。「組み合わせ」は、作品ごとに地上波とU-NEXTの早いほう（同時ならU-NEXT）を載せます。優先する手段の変更と選んだ作品は、使っているブラウザに保存されます。</p>
+<h2>表の見方</h2><p>深夜は28時まで前の日の番組として扱います。「組み合わせ」は、作品ごとに地上波とU-NEXTの早いほう（同時ならU-NEXT）を載せます。U-NEXTの枠を押すと最新話の再生ページが開きます。地上波を複数の局で放送する作品は、いちばん早い局です。優先する手段の変更と選んだ作品は、使っているブラウザに保存されます。</p>
 <h2>放送枠の出どころ</h2><p>地上波は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>、U-NEXTは各作品の公式ページの更新曜日・時刻。毎日2回取り直します。</p>
 <h2>ほかの表の出どころ</h2><p>dアニメストア・U-NEXT・DMM TV の今期アニメ一覧（公式）、Netflix・Prime Video・ABEMA ほかは各作品のウィキペディア記事の配信表（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>）と gamebiz の「放送・配信情報一覧」記事、テレビ放送はしょぼいカレンダー（<span id="hs-gen"></span>）。配信開始日から毎週として出しているサービスでは、休止や時刻の変更が反映されないことがあります。視聴前に各サービスでご確認ください。</p>
 <h2>連絡先</h2><p>掲載内容の削除のご要望などは、X（<a href="https://x.com/bg75gf">@bg75gf</a>）までご連絡ください。</p></div></details></div>

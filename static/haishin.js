@@ -11,7 +11,7 @@
   var EDIT_URL = 'https://github.com/nzanke/anime-world/edit/main/content/haishin_my.json';
   var DEF_SVC = ['danime', 'unext', 'dmm', 'netflix', 'prime', 'tv:NHK総合', 'tv:NHK Eテレ', 'tv:日本テレビ', 'tv:TBS', 'tv:フジテレビ', 'tv:テレビ朝日', 'tv:テレビ東京', 'tv:TOKYO MX'];
   var WD = '日月火水木金土';
-  var D, NAMES = {}, MY = null, svc, sel, G = null, view = LS.get('hs_view2', 'grid'), q = '';
+  var D, NAMES = {}, MY = null, svc, sel, G = null, N = {}, view = LS.get('hs_view2', 'grid'), q = '';
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function P(t) { // 'YYYY-MM-DDTHH:MM'（日本時間）を分解。深夜アニメ向けに 4時前は前の日の 24〜27時として扱う
@@ -236,7 +236,7 @@
     if (view === 'grid' && !G) view = 'fast';
     renderTabs();
     $('#hs-svc').hidden = $('#count').hidden = view === 'grid';
-    if (view === 'grid') { HSGrid.render($('#hs-main'), G); return; }
+    if (view === 'grid') { HSGrid.render($('#hs-main'), G, N); return; }
     renderSvc();
     if (view === 'works') renderWorks(); else if (view === 'cal') renderCal(); else if (view === 'week') renderWeek(); else renderFast();
   }
@@ -245,9 +245,10 @@
   Promise.all([
     fetch('haishin/schedule.json?v=' + V).then(function (r) { return r.json(); }),
     fetch('haishin/my.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-    fetch('haishin/grid.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    fetch('haishin/grid.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    fetch('haishin/names.json?v=' + V).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
   ]).then(function (a) {
-    D = a[0]; MY = a[1]; G = a[2];
+    D = a[0]; MY = a[1]; G = a[2]; N = a[3];
     // 作品名の全角英数字は半角に、半角カナは全角にそろえる（表示だけ）
     [D, G].forEach(function (x) { if (x) x.works.forEach(function (w) { w.t = w.t.replace(/[０-９Ａ-Ｚａ-ｚ]|[\uFF61-\uFF9F]+/g, function (c) { return c.normalize('NFKC'); }); }); });
     D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
