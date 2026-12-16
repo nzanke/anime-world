@@ -55,7 +55,7 @@ h2{font-size:16px;margin:24px 0 8px}h3{font-size:13px;margin:16px 0 6px}
 .gwrap{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;margin:0 0 12px}
 .hg-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;padding:0 1px;border:0;border-radius:0;overflow:hidden;color:#16181d;text-decoration:none;text-align:center;font:11px/1.1 var(--sans);overflow-wrap:anywhere}
 a.hg-c:hover,button.hg-c:hover{filter:brightness(.94)}button.hg-c{cursor:pointer}.hg-c.fix{outline:2px solid #16181d;outline-offset:-2px}
-.hg-c span{display:block;max-width:100%}
+.hg-c span{display:block;max-width:100%;text-wrap:balance}
 .hg-c i{font:9px/1.1 var(--num)}
 .hg-g{background:var(--card);border:1px solid var(--fg);margin:0 0 12px}
 .hg-tl{display:grid}
@@ -118,6 +118,7 @@ details.hs-note summary{cursor:pointer}
   .dbar{gap:6px 8px}.dbar .dday{order:3;width:100%}.hg-leg{font-size:10px;gap:3px}.hg-leg span{padding:0 5px}
   .seg{height:32px;padding:3px;gap:2px}.seg button{font-size:13px;padding:0 8px}
   .dbar .pbtn{height:32px;font-size:13px;padding:0 8px}
+  .hg-c.one{padding:0 6px}
   .hg-h,.hg-tb thead th{padding:2px 0;font-size:9px}.hg-tb th.t{width:34px}.hg-tb tbody th,.hg-times div{font-size:9px}
   #hs-svc{padding:12px}.hs-k{flex-basis:100%}
 }

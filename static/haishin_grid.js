@@ -46,7 +46,7 @@ window.HSGrid = (function () {
   }
   function cell(c, style) {
     var t = '<span>' + esc(c.w.n || c.w.t) + '</span>';
-    var a = ' class="hg-c hgc-' + c.c + (edit && c.fix ? ' fix' : '') + '" title="' + esc(tip(c)) + '"' + (style ? ' style="' + style + '"' : '');
+    var a = ' class="hg-c hgc-' + c.c + (c.one ? ' one' : '') + (edit && c.fix ? ' fix' : '') + '" title="' + esc(tip(c)) + '"' + (style ? ' style="' + style + '"' : '');
     if (edit) return '<button type="button" data-id="' + c.w.id + '"' + a + '>' + t + '</button>';
     return c.k === 'un' ? '<a href="' + link(c.w.un) + '" target="_blank" rel="noopener"' + a + '>' + t + '</a>' : '<div' + a + '>' + t + '</div>';
   }
@@ -73,7 +73,7 @@ window.HSGrid = (function () {
         g.forEach(function (c) {
           var N = ends.length, sp = 1;       // 右どなりが空いていれば、そこまで広げる
           while (c.lane + sp < N && !g.some(function (o) { return o.lane === c.lane + sp && Math.abs(o.s - c.s) < 30; })) sp++;
-          c.f = size(Math.ceil(N / sp), wide); c.x = 100 / N * c.lane; c.w2 = 100 / N * sp;
+          c.f = size(Math.ceil(N / sp), wide); c.x = 100 / N * c.lane; c.w2 = 100 / N * sp; c.one = N === sp;
         });
       });
       by[d] = l;
@@ -100,7 +100,7 @@ window.HSGrid = (function () {
     return '<div class="hg-g"' + fit(days, 34) + '><table class="hg-tb"><thead><tr><th class="t">時間</th>' + days.map(function (d) { return '<th>' + WD[d] + '曜</th>'; }).join('') + '</tr></thead><tbody>' + ks.map(function (k) {
       return '<tr style="height:' + RH + 'px"><th class="t">' + hm(k) + '</th>' + days.map(function (d) {
         var l = rows[k].filter(function (c) { return c.wd === d; });
-        return '<td>' + (l.length ? '<div class="hg-r" style="height:' + (RH - 1) + 'px">' + l.map(function (c) { var f = size(l.length, wide); return cell(c, 'font-size:' + f + 'px'); }).join('') + '</div>' : '') + '</td>';
+        return '<td>' + (l.length ? '<div class="hg-r" style="height:' + (RH - 1) + 'px">' + l.map(function (c) { var f = size(l.length, wide); c.one = l.length === 1; return cell(c, 'font-size:' + f + 'px'); }).join('') + '</div>' : '') + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody></table></div>';
   }
