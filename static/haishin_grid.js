@@ -44,8 +44,8 @@ window.HSGrid = (function () {
     if (timed(w)) l.push('U-NEXT ' + at(w.un) + (w.tv.length ? '（' + gapText(w.tv[0].d) + '）' : ''));
     return l.join('\n');
   }
-  function cell(c, style, clamp) {
-    var t = '<span' + (clamp ? ' style="-webkit-line-clamp:' + clamp + '"' : '') + '>' + esc(c.w.n || c.w.t) + '</span>';
+  function cell(c, style) {
+    var t = '<span>' + esc(c.w.n || c.w.t) + '</span>';
     var a = ' class="hg-c hgc-' + c.c + (edit && c.fix ? ' fix' : '') + '" title="' + esc(tip(c)) + '"' + (style ? ' style="' + style + '"' : '');
     if (edit) return '<button type="button" data-id="' + c.w.id + '"' + a + '>' + t + '</button>';
     return c.k === 'un' ? '<a href="' + link(c.w.un) + '" target="_blank" rel="noopener"' + a + '>' + t + '</a>' : '<div' + a + '>' + t + '</div>';
@@ -86,7 +86,7 @@ window.HSGrid = (function () {
       days.map(function (d) {
         return '<div class="hg-col" style="height:' + top[n] + 'px">' + by[d].map(function (c) {
           var y = pos(c.s), h = pos(c.s + 30) - y - 1;
-          return cell(c, 'top:' + y + 'px;height:' + h + 'px;left:' + c.x + '%;width:calc(' + c.w2 + '% - 1px);font-size:' + c.f + 'px', Math.max(1, Math.floor(h / (c.f * 1.1))));
+          return cell(c, 'top:' + y + 'px;height:' + h + 'px;left:' + c.x + '%;width:calc(' + c.w2 + '% - 1px);font-size:' + c.f + 'px');
         }).join('') + '</div>';
       }).join('') + '</div></div>';
   }
@@ -100,7 +100,7 @@ window.HSGrid = (function () {
     return '<div class="hg-g"' + fit(days, 34) + '><table class="hg-tb"><thead><tr><th class="t">時間</th>' + days.map(function (d) { return '<th>' + WD[d] + '曜</th>'; }).join('') + '</tr></thead><tbody>' + ks.map(function (k) {
       return '<tr style="height:' + RH + 'px"><th class="t">' + hm(k) + '</th>' + days.map(function (d) {
         var l = rows[k].filter(function (c) { return c.wd === d; });
-        return '<td>' + (l.length ? '<div class="hg-r" style="height:' + (RH - 1) + 'px">' + l.map(function (c) { var f = size(l.length, wide); return cell(c, 'font-size:' + f + 'px', Math.floor(RH / (f * 1.1))); }).join('') + '</div>' : '') + '</td>';
+        return '<td>' + (l.length ? '<div class="hg-r" style="height:' + (RH - 1) + 'px">' + l.map(function (c) { var f = size(l.length, wide); return cell(c, 'font-size:' + f + 'px'); }).join('') + '</div>' : '') + '</td>';
       }).join('') + '</tr>';
     }).join('') + '</tbody></table></div>';
   }
@@ -166,6 +166,17 @@ window.HSGrid = (function () {
       x.onclick = function () { var k = x.dataset.k; if (k) { rename(w, input.value); if (k === 'auto') delete pref[w.id]; else pref[w.id] = k; set('hs_pref', pref); } draw(); };
     });
   }
+  // 枠に入りきらない題名だけ、入る長さまで縮めて「…」を付ける（文字の下が欠けないよう、行の途中では切らない）
+  function trim() {
+    Array.prototype.forEach.call(root.querySelectorAll('.hg-c'), function (c) {
+      var s = c.firstChild, t = s.dataset.t || (s.dataset.t = s.textContent), H = c.clientHeight;
+      s.textContent = t;
+      if (s.offsetHeight <= H) return;
+      var a = 1, b = t.length - 1;
+      while (a < b) { var m = Math.ceil((a + b) / 2); s.textContent = t.slice(0, m) + '…'; if (s.offsetHeight <= H) a = m; else b = m - 1; }
+      s.textContent = t.slice(0, a).replace(/[\s　]+$/, '') + '…';
+    });
+  }
   function draw() {
     var cs = cells(), eve = cs.filter(function (c) { return c.s >= EVE; }), day = cs.filter(function (c) { return c.s < EVE; });
     var wide = window.innerWidth >= 900, A = [0, 1, 2, 3], B = [4, 5, 6], all = A.concat(B);
@@ -180,6 +191,8 @@ window.HSGrid = (function () {
     var nt = data.works.filter(function (w) { return w.un && w.un.m == null && mode !== 'tv'; });
     if (nt.length) h += '<details class="hs-note"><summary>U-NEXTの更新時刻が不明の' + nt.length + '作品</summary>' + nt.map(function (w) { return '<a href="' + link(w.un) + '" target="_blank" rel="noopener">' + esc(w.t) + '</a>' + (w.un.wd != null ? '（' + WD[w.un.wd] + '曜更新）' : ''); }).join('、') + '</details>';
     root.innerHTML = h + '<div id="hg-panel" hidden></div>';
+    trim();
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(trim);
     Array.prototype.forEach.call(root.querySelectorAll('.seg button'), function (b) { b.onclick = function () { mode = b.dataset.m; set('hs_grid', mode); draw(); }; });
     var e = document.getElementById('hg-edit'), r = document.getElementById('hg-reset');
     if (e) e.onclick = function () { edit = !edit; msg = ''; draw(); if (!edit && unsaved()) { if (token()) save(); else keyPanel(); } };
