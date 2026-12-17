@@ -652,8 +652,9 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
             f.write(make_ics(_sched, _my, 'https://nzanke.github.io/anime-world/haishin.html'))
     shutil.copy(D('static', 'haishin.js'), OUT)
     shutil.copy(D('static', 'haishin_grid.js'), OUT)
+    shutil.copy(D('static', 'haishin_plan.js'), OUT)
     shutil.copy(D('static', 'haishin.css'), OUT)
-    _hg = [D('static', 'haishin.css'), D('static', 'haishin.js'), D('static', 'haishin_grid.js'), D('data', 'haishin', 'schedule.json')]
+    _hg = [D('static', 'haishin.css'), D('static', 'haishin.js'), D('static', 'haishin_grid.js'), D('static', 'haishin_plan.js'), D('data', 'haishin', 'schedule.json')]
     _cours, _short = [], set()      # 放送枠の表はクールごとに1ファイル（grid_202701.json など）
     for c_ in json.load(open(D('tools', 'haishin', 'sources.json'), encoding='utf-8'))['grid']:
         f_ = D('data', 'haishin', f'grid_{c_}.json')
@@ -690,7 +691,7 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
 </div></header>
 <div class="wrap"><p class="dday" id="count"></p><div id="hs-svc" hidden></div><div id="hs-main"><p class="hs-note">読み込み中…</p></div></div>
 <footer class="foot">出どころ：<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>、<a href="https://kansou.me/">kansou.me</a>、U-NEXTほか各配信サービスの公式ページ、ウィキペディア、gamebiz。関連：<a href="tools.html">ツール集</a>・<a href="index.html">{esc(CONF['サイト名'])}</a></footer>
-<script src="haishin_grid.js?v={HV}"></script><script src="haishin.js?v={HV}" data-v="{HV}" data-cours="{" ".join(_cours)}" data-short="{" ".join(sorted(_short))}"></script>
+<script src="haishin_grid.js?v={HV}"></script><script src="haishin_plan.js?v={HV}"></script><script src="haishin.js?v={HV}" data-v="{HV}" data-cours="{" ".join(_cours)}" data-short="{" ".join(sorted(_short))}"></script>
 <script data-goatcounter="https://nzanke.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>
 """)
 

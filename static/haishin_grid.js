@@ -242,12 +242,15 @@ window.HSGrid = (function () {
       s.textContent = t.slice(0, a).replace(/[\s　]+$/, '') + '…';
     });
   }
+  function courSelect(cours, key) {
+    return '<select class="cour" id="hg-cour" aria-label="クール">' + cours.map(function (c) { return '<option value="' + c + '"' + (c === key ? ' selected' : '') + '>' + c.slice(0, 4) + '年' + '冬春夏秋'[+c.slice(4) - 1] + '</option>'; }).join('') + '</select>';
+  }
   function draw() {
     var cs = cells(), eve = cs.filter(function (c) { return c.s >= EVE; }), day = cs.filter(function (c) { return c.s < EVE; });
     var wide = window.innerWidth >= 900, A = [0, 1, 2, 3], B = [4, 5, 6], all = A.concat(B);
     var chs = {}; cs.forEach(function (c) { chs[kname(c.w, c.k)] = 1; });
     var h = '<div class="dbar"><div class="seg">' + [['mix', '組み合わせ'], ['tv', '地上波']].concat(SK.map(function (k) { return [k, SV[k][wide ? 0 : 1]]; })).map(function (t) { return '<button type="button" data-m="' + t[0] + '"' + (mode === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
-      '<select class="cour" id="hg-cour" aria-label="クール">' + cours.map(function (c) { return '<option value="' + c + '"' + (c === data.key ? ' selected' : '') + '>' + c.slice(0, 4) + '年' + '冬春夏秋'[+c.slice(4) - 1] + '</option>'; }).join('') + '</select><div class="dday"><b>' + cs.length + '</b>作品' + (wide ? '・' + data.generated.slice(5).replace('-', '/').replace('T', ' ') + ' 取得' : '') + '</div>' +
+      courSelect(cours, data.key) + '<div class="dday"><b>' + cs.length + '</b>作品' + (wide ? '・' + data.generated.slice(5).replace('-', '/').replace('T', ' ') + ' 取得' : '') + '</div>' +
       '<div class="dbtn">' + (sel.length && !edit ? '<button type="button" class="pbtn' + (only ? ' act' : '') + '" id="hg-only" aria-pressed="' + only + '">選んだ作品だけ</button>' : '') + (edit && mode === 'mix' && Object.keys(pref).length ? '<button type="button" class="pbtn" id="hg-reset">優先を全部自動に</button>' : '') + '<button type="button" class="pbtn' + (edit ? ' act' : '') + '" id="hg-edit">' + (edit ? '編集を終える' : '編集') + '</button></div></div>' +
       '<div class="hg-leg">' + ['TOKYO MX', 'テレビ東京', '日本テレビ', 'TBS', 'フジテレビ', 'テレビ朝日', 'NHK総合', 'NHK Eテレ'].map(function (c) { return [c, CH[c], SHORT[c] || c]; }).concat(SK.map(function (k) { return [SV[k][0], k, SV[k][1]]; })).filter(function (c) { return chs[c[0]]; }).map(function (c) { return '<span class="hgc-' + c[1] + '">' + (wide ? c[0] : c[2]) + '</span>'; }).join('') + '</div>' +
       (edit || msg || unsaved() ? '<p class="hs-note">' + (msg ? esc(msg) : edit ? '作品を押すと、題名（略称・改行）、どの手段で載せるか、作品ページのリンクを変えられます。' : '保存していない変更が' + unsaved() + '件あります。「編集」→「編集を終える」で保存します。') + '</p>' : '');
@@ -268,6 +271,14 @@ window.HSGrid = (function () {
     Array.prototype.forEach.call(root.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { panel(data.works.filter(function (w) { return w.id === b.dataset.id; })[0]); }; });
   }
   var last = window.innerWidth >= 900;
-  window.addEventListener('resize', function () { var n = window.innerWidth >= 900; if (n !== last) { last = n; if (root && root.querySelector('.dbar')) draw(); } });
-  return { render: function (el, d, n, s, cs, f) { cours = cs; onCour = f; root = el; data = d; names = n || {}; sel = s || []; applyNames(); draw(); } };
+  window.addEventListener('resize', function () { var n = window.innerWidth >= 900; if (n !== last) { last = n; if (root && root.querySelector('.seg')) draw(); } });
+  function use(d, n) { data = d; names = n || {}; applyNames(); }
+  // 時間割（haishin_plan.js）と共用する部品
+  return { get: get, set: set, esc: esc, hm: hm, use: use, opt: opt, opts: opts, link: link, kname: kname, fit: fit, courSelect: courSelect,
+    pref: function (w) { return pref[w.id] && opt(w, pref[w.id]) ? pref[w.id] : null; },
+    dist: function (w, k) { return k === 'tv' ? 0 : opt(w, k).d || 0; },
+    color: function (w, k) { return k === 'tv' ? CH[w.tv[0].ch] : k; },
+    short: function (w, k) { return k === 'tv' ? SHORT[w.tv[0].ch] || w.tv[0].ch : SV[k][1]; },
+    setOnly: function (v) { only = v; set('hs_only', v); },
+    render: function (el, d, n, s, cs, f) { cours = cs; onCour = f; root = el; data = d; names = n || {}; sel = s || []; applyNames(); draw(); } };
 })();

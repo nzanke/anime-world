@@ -11,7 +11,7 @@
   var EDIT_URL = 'https://github.com/nzanke/anime-world/edit/main/content/haishin_my.json';
   var DEF_SVC = ['danime', 'unext', 'dmm', 'netflix', 'prime', 'tv:NHK総合', 'tv:NHK Eテレ', 'tv:日本テレビ', 'tv:TBS', 'tv:フジテレビ', 'tv:テレビ朝日', 'tv:テレビ東京', 'tv:TOKYO MX'];
   var WD = '日月火水木金土';
-  var D, NAMES = {}, MY = null, svc, sel = LS.get('hs_sel', null) || [], G = null, N = {}, q = '', VIEWS = ['grid', 'works', 'cal'], view = LS.get('hs_view2', 'grid');
+  var D, NAMES = {}, MY = null, svc, sel = LS.get('hs_sel', null) || [], G = null, N = {}, q = '', VIEWS = ['grid', 'plan', 'works', 'cal'], view = LS.get('hs_view2', 'grid');
   if (VIEWS.indexOf(view) < 0) view = 'grid';
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -161,12 +161,16 @@
 
   // ------------------------------------------------------------ 全体
   function renderTabs() {
-    $('#hs-tabs').innerHTML = [['grid', '放送枠の表'], ['works', '作品を選ぶ' + (sel.length ? '（' + sel.length + '）' : '')], ['cal', 'カレンダー']].map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '">' + t[1] + '</a>'; }).join('');
+    $('#hs-tabs').innerHTML = [['grid', '放送枠の表'], ['plan', '自分の時間割'], ['works', '作品を選ぶ' + (sel.length ? '（' + sel.length + '）' : '')], ['cal', 'カレンダー']].map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '"' + (t[0] === 'plan' ? ' data-pc="1"' : '') + '>' + t[1] + '</a>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#hs-tabs a'), function (a) { a.onclick = function (e) { e.preventDefault(); view = a.dataset.v; LS.set('hs_view2', view); render(); }; });
   }
+  function narrow() { return window.innerWidth < 900; }
   function render() {
+    if (view === 'plan' && narrow()) view = 'grid';        // 時間割はPCだけ
     renderTabs();
-    $('#hs-svc').hidden = $('#count').hidden = view === 'grid';
+    $('#hs-svc').hidden = $('#count').hidden = view === 'grid' || view === 'plan';
+    if (view !== 'plan') HSPlan.leave();
+    if (view === 'plan') { HSPlan.render($('#hs-main'), G, N, sel, COURS, setCour); return; }
     if (view === 'grid') { HSGrid.render($('#hs-main'), G, N, sel, COURS, setCour); return; }
     if (!D) { $('#hs-svc').hidden = true; $('#hs-main').innerHTML = '<p class="hs-note">読み込み中…</p>'; loadCal().then(render, fail); return; }
     renderSvc(); if (view === 'works') renderWorks(); else renderCal();
