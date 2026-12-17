@@ -2,9 +2,10 @@
   python3 tools/haishin/grid.py tv RAW      … しょぼいカレンダーからクール全体の地上波の放送予定を取る
   python3 tools/haishin/grid.py unext RAW   … U-NEXTの作品ページをブラウザで開き、更新曜日・次回・最新話の再生リンクを読む
   python3 tools/haishin/grid.py links RAW   … dアニメストアの最新話と、公式サイトに載っている Netflix・Prime Video の作品ページを調べる
-  python3 tools/haishin/grid.py build RAW   … data/haishin/grid.json を作る
-出すクールは sources.json の grid で決める。
-毎回探し直さない：作品ページの番号は一度決めたら固定。曜日・時刻は前回の grid.json を台帳にし、違う値が別の日にもう一度読めたときだけ改める。
+  python3 tools/haishin/grid.py build RAW   … data/haishin/grid_年クール.json を作る
+  python3 tools/haishin/grid.py all RAW     … 上の4つを、sources.json の grid に並べたクールごとに全部行う（毎日の更新はこれ）
+1つのクールだけ動かすときは、環境変数 COUR=202701 のように指定する（年4桁＋01=冬 02=春 03=夏 04=秋）。
+毎回探し直さない：作品ページの番号は一度決めたら固定。曜日・時刻は前回の grid_*.json を台帳にし、違う値が別の日にもう一度読めたときだけ改める。
 ページを読みに行くのは、前回のあとに新しい話が出たはずの作品だけ。
 """
 import json, os, re, sys, time, html, unicodedata, urllib.request, urllib.parse, datetime as dt
@@ -13,9 +14,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from names import season_split, similar
 ROOT = os.path.join(HERE, '..', '..')
-OUTF, IDS, LINKS, SCHED, UPAGES = (os.path.join(ROOT, 'data', 'haishin', n) for n in ('grid.json', 'unext_ids.json', 'links.json', 'schedule.json', 'unext_pages.json'))
 SRC = json.load(open(os.path.join(HERE, 'sources.json'), encoding='utf-8'))
-Y, Q = SRC['grid']['year'], SRC['grid']['q']
+COUR = os.environ.get('COUR') or SRC['grid'][0]
+OUTF, IDS, LINKS, SCHED, UPAGES = (os.path.join(ROOT, 'data', 'haishin', n) for n in (f'grid_{COUR}.json', 'unext_ids.json', 'links.json', 'schedule.json', 'unext_pages.json'))
+Y, Q = int(COUR[:4]), int(COUR[4:])
 JST = dt.timezone(dt.timedelta(hours=9))
 NOW = dt.datetime.now(JST).replace(tzinfo=None)      # 以下、日時はすべて日本時間
 D = dt.timedelta
@@ -47,7 +49,7 @@ def slot(t):
 def tv(raw):
     S = 'https://cal.syoboi.jp/db.php?Command='
     ids = {g['ChID']: g['ChName'] for g in items(get(S + 'ChLookup'), 'ChItem') if g.get('ChName') in CH}
-    a, b = START - D(days=10), min(END + D(days=14), NOW + D(days=21))
+    a, b = START - D(days=10), END + D(days=14)
     x = get(f'{S}ProgLookup&ChID={",".join(ids)}&Range={a:%Y%m%d}_000000-{b:%Y%m%d}_000000')
     prog = items(x, 'ProgItem')
     tids = sorted({g['TID'] for g in prog}, key=int)
@@ -80,8 +82,52 @@ def tv(raw):
             nx = next((e for e in evs if e[0] >= NOW), None)
             res.append({'ch': c, 'wd': s[0], 'm': s[1], 'next': [iso(nx[0]), nx[1]] if nx else None, 'ev': [[iso(t), n] for t, n in evs]})
         if res: out.append({'tid': tid, 't': ti[tid]['Title'], 'len': length[tid].most_common(1)[0][0], 'tv': res})
+    try: kansou(out)
+    except Exception as e: print('kansou.me を読めず', str(e)[:100])
     dump(out, os.path.join(raw, 'tv.json'), indent=0)
     print('地上波', len(out), '作品')
+
+KCH = {'NHK総合テレビ': 'NHK総合', 'NHK総合': 'NHK総合', 'NHK Eテレ': 'NHK Eテレ', 'Eテレ': 'NHK Eテレ', '日本テレビ': '日本テレビ', 'テレビ朝日': 'テレビ朝日', 'TBS': 'TBS', 'テレビ東京': 'テレビ東京', 'フジテレビ': 'フジテレビ', 'TOKYO MX': 'TOKYO MX'}
+def kansou(out):
+    """kansou.me の新番組一覧で、しょぼいカレンダーにまだない作品を補い、時刻の食い違いを知らせる"""
+    h = web('https://kansou.me/')[1]
+    if f'{Y}年 {"冬春夏秋"[Q - 1]}' not in (re.search(r'<title>(.*?)</title>', h, re.S) or ['', ''])[1]: return     # いまの一覧が別のクール
+    add = diff = same = 0
+    for tr in re.findall(r'<tr.*?</tr>', h, re.S):
+        tr = re.sub(r'<!--.*?-->', '', tr, flags=re.S)
+        c = [html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<br[^>]*>|</(?:p|div|li)>', '\n', x))) for x in re.findall(r'<td.*?</td>', tr, re.S)]
+        if len(c) < 3: continue
+        t = re.sub(r'\s+', ' ', c[1]).strip()
+        if re.search(r'TVスペシャル|ショートアニメ|再放送', t): continue
+        base, no = season_split(re.sub(r'\(※[^)]*\)', '', t))
+        tvs = {}
+        for ch, mo, da_, hh, mm in re.findall(r'□\s*([^：\n]+?)\s*：\s*(\d\d)/(\d\d)\([^)]*\)\s*(\d{1,2}):(\d\d)', c[2]):
+            ch = KCH.get(re.sub(r'系$', '', ch))
+            if not ch: continue
+            f = min((dt.datetime(Y + k, int(mo), int(da_)) for k in (-1, 0, 1)), key=lambda v: abs(v - START)) + D(hours=int(hh), minutes=int(mm))
+            if START - D(days=5) <= f <= END - D(days=31): tvs[ch] = f          # 後から書かれた枠（第8話以降など）を優先
+        if not tvs: continue
+        hit = None
+        for w in out:
+            b, n = season_split(w['t'])
+            if n == no and similar(b, base) >= 0.8: hit = w; break
+        # 題名の書き方が違っても、同じ局の同じ枠・同じ週に始まるなら同じ作品
+        hit = hit or next((w for w in out for x in w['tv'] if x['ch'] in tvs and (x['wd'], x['m']) == slot(tvs[x['ch']]) and abs(dt.datetime.fromisoformat(x['ev'][0][0]) - tvs[x['ch']]) < D(days=14)), None)
+        if hit:
+            for x in hit['tv']:
+                if x['ch'] in tvs:
+                    if slot(tvs[x['ch']]) == (x['wd'], x['m']): same += 1
+                    else: diff += 1; print('時刻の食い違い', hit['t'], x['ch'], 'しょぼい', WJ[x['wd']], divmod(x['m'], 60), 'kansou', tvs[x['ch']])
+            continue
+        import hashlib
+        res = []
+        for ch, f in tvs.items():
+            ev = [f + D(days=7 * k) for k in range(12)]; s = slot(f)
+            res.append({'ch': ch, 'wd': s[0], 'm': s[1], 'next': next(([iso(v), k + 1] for k, v in enumerate(ev) if v >= NOW), None), 'ev': [[iso(v), k + 1] for k, v in enumerate(ev)]})
+        # 21:54 などの数分の枠は短編
+        out.append({'tid': 'k' + hashlib.sha1(f'{base}#{no}'.encode()).hexdigest()[:7], 't': t, 'len': 5 if all(f.minute == 54 for f in tvs.values()) else 30, 'tv': res}); add += 1
+        print('kansou.me から追加', t, {k: iso(v) for k, v in tvs.items()})
+    print('kansou.me 一致', same, '食い違い', diff, '追加', add)
 
 # ------------------------------------------------------------ U-NEXT
 SEASON = {1: 'winter', 2: 'spring', 3: 'summer', 4: 'autumn'}
@@ -114,6 +160,12 @@ def read_page(sid, g):
         c = [dt.datetime(NOW.year + k, int(m.group(1)), int(m.group(2))) for k in (0, 1)]
         t = min(c, key=lambda v: abs(v - NOW))
         r['next'] = iso(t + D(hours=int(m.group(3) or 0), minutes=int(m.group(4) or 0))); r['nextTime'] = bool(m.group(3))
+    m = re.search(r'(\d{1,2})/(\d{1,2})\([^)]*\)\s*(?:(\d{1,2}):(\d{2}))?\s*本編配信スタート', head)      # 放送前の作品
+    if m:
+        c = [dt.datetime(NOW.year + k, int(m.group(1)), int(m.group(2))) for k in (0, 1)]
+        t = min(c, key=lambda v: abs(v - NOW)) + D(hours=int(m.group(3) or 0), minutes=int(m.group(4) or 0))
+        r['start'] = iso(t); r['read'] = iso(NOW)
+        if m.group(3): r['wd'] = t.weekday(); r['hm'] = [t.hour, t.minute]
     m = re.search(r'(\d+)[^\d]{0,3}配信中', head)
     if m: r['n'] = int(m.group(1))
     r['svod'] = '見放題' in x[:1500]
@@ -123,6 +175,7 @@ def read_page(sid, g):
         eps = [e[0] for e in g['eps']]
         if eps: r['ed'] = eps[-1]
         elif pl: r['ed'] = re.search(r'(ED\d+)', pl[-1]).group(1)
+    if r.get('start', '') > iso(NOW): r['ed'] = None          # まだPVしかない
     if r.get('ed'): r['label'] = next((t for e, t in g['eps'] if e == r['ed']), '')
     return r
 
@@ -130,7 +183,10 @@ def unext(raw):
     from playwright.sync_api import sync_playwright
     tvw = load(os.path.join(raw, 'tv.json'), [])
     h = urllib.request.urlopen(urllib.request.Request(f'https://www.video.unext.jp/season_anime/{SEASON[Q]}', headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'}), timeout=60).read().decode('utf-8')
-    lst = season_list(h)
+    # 次のクールの一覧ができるまで、前の年の同じ季節が載っている。年が違えば使わない
+    ok = f'{Y}年{"冬春夏秋"[Q - 1]}アニメ' in (re.search(r'<title>([^<]*)', h) or ['', ''])[1]
+    lst = season_list(h) if ok else []
+    if not ok: print('U-NEXTの一覧はまだ', Y, '年のものでないので使わない')
     ids, pages, fail = load(IDS, {}), {}, []
     cache = load(UPAGES, {}) or {}
     limit = int(os.environ.get('LIMIT') or 9999)
@@ -143,6 +199,7 @@ def unext(raw):
             if sid in pages: return pages[sid]
             c0 = cache.get(sid)
             if c0 and c0.get('ed') and c0.get('next') and c0['next'] > iso(NOW): pages[sid] = c0; return c0
+            if c0 and c0.get('start', '') > iso(NOW) and c0['read'] > iso(NOW - D(days=3)): pages[sid] = c0; return c0
             for k in range(2):
                 try:
                     pg.goto(f'https://video.unext.jp/title/SID{sid}', timeout=45000, wait_until='domcontentloaded')
@@ -165,7 +222,7 @@ def unext(raw):
             if any(k[1] == no and similar(k[0], base) >= 0.86 for k, _ in known): continue
             c0 = ids.get(tid)
             if c0 and c0['sid']: page(c0['sid']); continue
-            if c0 and c0['checked'] > iso(NOW - D(days=7)): continue
+            if c0 and c0['checked'] > iso(NOW - D(days=7 if NOW > START + D(days=14) else 2)): continue      # 放送前はこまめに
             if n >= limit: continue
             n += 1
             word = re.split(r'\s|【|～|〈|\(|（|第\d', unicodedata.normalize('NFKC', w['t']).replace('~', '～').lstrip('『「'))[0]
@@ -186,7 +243,7 @@ def unext(raw):
             # 同じ期を優先。期が違う名前は、いま更新中のときだけ（1つのページに全期をまとめている作品）
             for same, upd, s, sid, t in sorted(cand, reverse=True)[:3]:
                 r = page(sid)
-                if r and (r.get('next') or r.get('wd') is not None): hit = sid; break
+                if r and (r.get('next') or r.get('wd') is not None or r.get('start')): hit = sid; break
             ids[tid] = {'t': w['t'], 'sid': hit, 'checked': iso(NOW)}
             print('検索', w['t'], '→', hit, [c_[4] for c_ in cand][:3])
         b.close()
@@ -322,6 +379,10 @@ def services(r, w, L):
         if not v or len(v) < 2 or (w.get('i', {}).get(s) or {}).get('rental'): continue
         sl = mode(v)
         x = {'wd': sl[0], 'm': sl[1], 'next': min((iso(t) for t in v.values() if t > NOW), default=None)}
+        if r['tv'] and r['_ev']:
+            f0 = dt.datetime.fromisoformat(r['_ev'][0][0]); g = min(v.values()) - f0; b = r['tv'][0]
+            if f0 > NOW and slot(f0) != (b['wd'], b['m']) and D(0) <= g < D(days=1):       # 初回だけ特別な枠
+                sl = slot(dt.datetime(2026, 1, 5 + b['wd']) + D(minutes=b['m']) + g)
         m = re.search(r'workId=(\d+)', (w['i'].get('danime') or {}).get('url', '')) if k == 'da' else None
         part = (L.get('da', {}).get(m.group(1)) or {}).get('ed') if m else None
         if un and (sl == (un['wd'], un['m']) or k != 'da' and sl == uslot):
@@ -376,6 +437,11 @@ def build(raw):
     out, warn = [], []
     SM, L = sched_match(tvw, lst), load(LINKS, {}) or {}
     old = {w['id']: w for w in prev.get('works', [])} if prev.get('cour') == [Y, Q] else {}
+    # 前のクールから続く作品は、前のクールの表で決まっている曜日・時刻を引き継ぐ
+    before = {}
+    for c in sorted(SRC['grid']):
+        if c < COUR: before.update({w['id']: w for w in (load(os.path.join(ROOT, 'data', 'haishin', f'grid_{c}.json'), {}) or {}).get('works', [])})
+    for i, w in before.items(): old.setdefault(i, {**w, '_prev': 1})
     for w in works:
         if w['id'] in hide: continue
         r = {'id': w['id'], 't': re.sub(r'^(?:TV)?アニメ[「『](.+?)[」』]', r'\1', w['t']).strip(), 'tv': [], 'un': None}
@@ -401,7 +467,8 @@ def build(raw):
                 if wd is not None and hm:
                     s = slot(dt.datetime(2026, 1, 5 + wd, hm[0] % 24, hm[1]) + D(days=hm[0] // 24))
                     u = {'wd': s[0], 'm': s[1], 'sid': 'SID' + w['sid'], 'ed': p.get('ed'), 'n': p.get('n'), 'label': p.get('label', ''), 'next': nx, 'svod': p.get('svod', True)}
-                    if ms:
+                    if p.get('start') and dt.datetime.fromisoformat(p['start']) > START - D(days=14): first = dt.datetime.fromisoformat(p['start']); u['next'] = u['next'] or (p['start'] if p['start'] > iso(NOW) else None)
+                    elif ms:
                         f = min((dt.datetime(Y + k, int(ms.group(1)), int(ms.group(2)), hm[0] % 24, hm[1]) for k in (-1, 0, 1)), key=lambda v: abs(v - START))
                         first = f
                 elif p.get('ed') and (wd is not None or nx):
@@ -452,6 +519,12 @@ def build(raw):
             order = sorted(range(len(A)), key=lambda i: A[i][k] if k is not None else w['tv'][i]['ev'][0][0])
             r['tv'] = [r['tv'][i] for i in order]
         if r['un'] and r['un'].get('m') is not None: r['un']['d'] = r['tv'][0].get('d', 0) if r['tv'] else 0
+        # 初回だけ特別な枠（一挙放送など）の作品で、配信も同じ日に始まるものは、毎週の枠も地上波と同じ間隔とみなす
+        if r['un'] and r['tv'] and first and w['tv']:
+            c = next(c for c in w['tv'] if c['ch'] == r['tv'][0]['ch']); f0 = dt.datetime.fromisoformat(c['ev'][0][0]); g = first - f0
+            if first > NOW and slot(f0) != (c['wd'], c['m']) and D(0) <= g < D(days=1):
+                t = dt.datetime(2026, 1, 5 + c['wd']) + D(minutes=c['m']) + g; z = slot(t)
+                r['un'].update(wd=z[0], m=z[1], d=int(g.total_seconds() / 60)); r['tv'][0]['d'] = int(g.total_seconds() / 60)
         order1 = next((c['ev'] for c in w['tv'] if r['tv'] and c['ch'] == r['tv'][0]['ch']), [])
         r['_ev'] = order1; r['sv'] = services(r, SM.get(r['id']), L); del r['_ev']
         keep(r, old.get(r['id']))
@@ -459,7 +532,7 @@ def build(raw):
         if r['tv'] or r['un'] or r['sv']: out.append(r)
     # 取得元から消えた作品も、このクールの間は残す（U-NEXTだけだった作品が地上波と結び付いたときは除く）
     have, sids = {w['id'] for w in out}, {w['un']['sid'] for w in out if w['un']}
-    out += [w for i, w in old.items() if i not in have and i not in hide and not (w.get('un') and w['un']['sid'] in sids)]
+    out += [w for i, w in old.items() if '_prev' not in w and i not in have and i not in hide and i[0] != 'k' and not (w.get('un') and w['un']['sid'] in sids)]
     out.sort(key=lambda w: season_split(w['t'])[0])
     res = {'generated': iso(NOW), 'cour': [Y, Q], 'works': out, 'warn': warn, 'short': sorted(SM[i]['id'] for i in hide if i in SM)}
     if len(out) < 0.7 * len(prev.get('works', [])) and prev.get('cour') == [Y, Q]: sys.exit(f'作品数が急に減ったので更新しない（{len(prev["works"])}→{len(out)}）')
@@ -468,4 +541,12 @@ def build(raw):
 
 if __name__ == '__main__':
     os.makedirs(sys.argv[2], exist_ok=True)
+    if sys.argv[1] == 'all':
+        import subprocess
+        bad = []
+        for c in SRC['grid']:
+            print('==', c, flush=True)
+            for k in ('tv', 'unext', 'links', 'build'):
+                if subprocess.run([sys.executable, '-u', __file__, k, os.path.join(sys.argv[2], c)], env={**os.environ, 'COUR': c}).returncode: bad.append((c, k)); break
+        sys.exit(f'失敗 {bad}' if bad else 0)
     {'tv': tv, 'unext': unext, 'links': links, 'build': build}[sys.argv[1]](sys.argv[2])

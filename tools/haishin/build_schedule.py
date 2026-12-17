@@ -154,6 +154,10 @@ def md_date(mo, d):
 n_un = 0
 for f in sorted(glob.glob(os.path.join(RAW, 'unext_*.html'))):
     h = open(f, encoding='utf-8', errors='replace').read()
+    # 次のクールの一覧ができるまで、前の年の同じ季節が載っている（2026年12月の winter は2026年冬）。年が違えば使わない
+    yq = re.search(r'unext_(\d{4})(\d\d)', f)
+    if yq and f'{yq.group(1)}年{"冬春夏秋"[int(yq.group(2)) - 1]}アニメ' not in (re.search(r'<title>([^<]*)', h) or ['', ''])[1]:
+        notes.append(f'U-NEXT：{os.path.basename(f)} は別の年の一覧なので使わない'); continue
     day = None
     for m in re.finditer(r'<h2[^>]*>([^<]*)</h2>|<p class="[^"]*__lead">([^<]*)</p>\s*<h4[^>]*>([^<]*)</h4>', h):
         if m.group(1) is not None:

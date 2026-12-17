@@ -43,6 +43,7 @@ h2{font-size:16px;margin:24px 0 8px}h3{font-size:13px;margin:16px 0 6px}
 .seg{display:inline-flex;gap:4px;height:40px;padding:4px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card)}
 .seg button{font-size:14px;line-height:1;border:0;background:none;color:var(--sub);padding:0 16px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}
 .seg button.on{background:var(--fg);color:var(--card);font-weight:700}
+.cour{-webkit-appearance:none;appearance:none;height:40px;padding:0 24px 0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%237a8090'/%3E%3C/svg%3E") no-repeat right 9px center;font-size:14px;font-weight:700}
 .pbtn,.btn,.hs-mini{height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:14px;line-height:1;cursor:pointer;white-space:nowrap}
 .hs-mini{height:32px;padding:0 12px;font-size:12px}
 .pbtn:hover,.btn:hover,.hs-mini:hover{border-color:var(--line-strong)}
@@ -107,6 +108,7 @@ details.hs-note summary{cursor:pointer}
   .nav{gap:0}.nav a{padding:9px 8px;font-size:13px;letter-spacing:0}
   .dbar{gap:6px 8px}.dbar .seg{width:100%;justify-content:space-between}.hg-leg{font-size:10px;gap:3px}.hg-leg span{padding:0 5px}
   .seg{height:32px;padding:3px;gap:0}.seg button{font-size:12px;padding:0 6px}
+  .cour{height:32px;font-size:13px}
   .dbar .pbtn{height:32px;font-size:13px;padding:0 8px}
   .hg-c.one{padding:0 5px}.hg-c.one.slim{padding:0 2px}
   .hg-h,.hg-tb thead th{padding:2px 0;font-size:9px}.hg-tb th.t{width:34px}.hg-tb tbody th,.hg-times div{font-size:9px}

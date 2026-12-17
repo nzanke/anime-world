@@ -167,7 +167,7 @@
   function render() {
     renderTabs();
     $('#hs-svc').hidden = $('#count').hidden = view === 'grid';
-    if (view === 'grid') { HSGrid.render($('#hs-main'), G, N, sel); return; }
+    if (view === 'grid') { HSGrid.render($('#hs-main'), G, N, sel, COURS, setCour); return; }
     if (!D) { $('#hs-svc').hidden = true; $('#hs-main').innerHTML = '<p class="hs-note">読み込み中…</p>'; loadCal().then(render, fail); return; }
     renderSvc(); if (view === 'works') renderWorks(); else renderCal();
   }
@@ -181,17 +181,27 @@
   function loadCal() {
     return Promise.all([json('schedule.json'), json('my.json', null)]).then(function (a) {
       D = tidy(a[0]); MY = a[1];
-      D.works = D.works.filter(function (w) { return (G.short || []).indexOf(w.id) < 0; });      // 10分未満の短編は出さない
+      D.works = D.works.filter(function (w) { return SHORT.indexOf(w.id) < 0; });      // 10分未満の短編は出さない
       D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
       svc = LS.get('hs_svc', null) || (MY && MY.services) || DEF_SVC.slice();
       var ids = {}; D.works.forEach(function (w) { ids[w.id] = 1; });
       sel = sel.filter(function (i) { return ids[i]; });
     });
   }
-  Promise.all([json('grid.json'), json('names.json', {})]).then(function (a) {
-    G = tidy(a[0]); N = a[1];
+  // クール：始まっているうちでいちばん新しいもの（1月になれば冬に切り替わる）を最初に出す。選び直したら、開いている間はそれを使う
+  var ds = document.currentScript.dataset, SHORT = ds.short.split(' '), COURS = ds.cours.split(' '), cour;
+  try { cour = sessionStorage.getItem('hs_cour'); } catch (e) {}
+  if (COURS.indexOf(cour) < 0) {
+    var ym = nowJST(), cur = ym.slice(0, 4) + ('0' + Math.ceil(+ym.slice(5, 7) / 3)).slice(-2);
+    cour = COURS.filter(function (c) { return c <= cur; }).pop() || COURS[0];
+  }
+  function setCour(c) {
+    cour = c; try { sessionStorage.setItem('hs_cour', c); } catch (e) {}
+    return json('grid_' + c + '.json').then(function (g) { G = tidy(g); G.key = c; $('#hs-gen').textContent = G.generated.replace('T', ' ') + ' 取得'; render(); }, fail);
+  }
+  json('names.json', {}).then(function (n) {
+    N = n;
     if (VIEWS.indexOf(location.hash.slice(1)) >= 0) view = location.hash.slice(1);
-    $('#hs-gen').textContent = G.generated.replace('T', ' ') + ' 取得';
-    render();
+    return setCour(cour);
   }).catch(fail);
 })();
