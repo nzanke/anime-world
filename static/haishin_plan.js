@@ -68,8 +68,19 @@ window.HSPlan = (function () {
       var b = null, bi = -1;
       free.forEach(function (f, i) { var c = best(o.w, f[0], f[1]); if (c && (!b || c.rec - b.rec < 0 || c.rec === b.rec && c.lag < b.lag)) { b = c; bi = i; } });
       if (bi < 0) { rest++; return; }
-      ST.p[o.w.id] = free.splice(bi, 1)[0]; n++;
+      o.at = free.splice(bi, 1)[0]; n++;
     });
+    // いま置いた番組どうし・空き枠との入れ替えで、遅れの合計が減るかぎり直す（自分で置いた番組は動かさない）
+    var put = list.filter(function (o) { return o.at; }), memo = {};
+    function cost(o, f) { var k = o.w.id + '/' + f; if (!(k in memo)) { var c = best(o.w, f[0], f[1]); memo[k] = c.lag + (c.rec ? 720 : 0); } return memo[k]; }
+    for (var go = true, round = 0; go && round < 20; round++) {
+      go = false;
+      put.forEach(function (a, i) {
+        free.forEach(function (f, j) { if (cost(a, f) < cost(a, a.at)) { free[j] = a.at; a.at = f; go = true; } });
+        for (var j = i + 1; j < put.length; j++) { var b = put[j]; if (cost(a, b.at) + cost(b, a.at) < cost(a, a.at) + cost(b, b.at)) { var t = a.at; a.at = b.at; b.at = t; go = true; } }
+      });
+    }
+    put.forEach(function (o) { ST.p[o.w.id] = o.at; });
     store(); msg = n + '作品を置きました。' + (rest ? '空きが足りず' + rest + '作品は置けませんでした。' : '');
   }
 
