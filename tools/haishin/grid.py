@@ -55,13 +55,15 @@ def tv(raw):
     for i in range(0, len(tids), 50):
         for g in items(get(f'{S}TitleLookup&TID={",".join(tids[i:i+50])}'), 'TitleItem'): ti[g['TID']] = g
         time.sleep(1)
-    per = {}
+    per, length = {}, {}
     for g in prog:
         t = ti.get(g['TID'])
         if not t or t.get('Cat') not in ('1', '10', '7') or g.get('Deleted') == '1' or int(g.get('Flag') or 0) & 8: continue
         st = dt.datetime.strptime(g['StTime'], '%Y-%m-%d %H:%M:%S') + D(seconds=int(g.get('StOffset') or 0))
         n = int(g['Count']) if (g.get('Count') or '').isdigit() else None
         per.setdefault(g['TID'], {}).setdefault(ids[g['ChID']], []).append((st, n))
+        mins = (dt.datetime.strptime(g['EdTime'], '%Y-%m-%d %H:%M:%S') - dt.datetime.strptime(g['StTime'], '%Y-%m-%d %H:%M:%S')).total_seconds() / 60
+        length.setdefault(g['TID'], Counter())[int(mins)] += 1
     out = []
     for tid, chs in per.items():
         res = []
@@ -77,7 +79,7 @@ def tv(raw):
             if Counter(sl[-5:])[s] < 2: s = Counter(sl).most_common(1)[0][0]
             nx = next((e for e in evs if e[0] >= NOW), None)
             res.append({'ch': c, 'wd': s[0], 'm': s[1], 'next': [iso(nx[0]), nx[1]] if nx else None, 'ev': [[iso(t), n] for t, n in evs]})
-        if res: out.append({'tid': tid, 't': ti[tid]['Title'], 'tv': res})
+        if res: out.append({'tid': tid, 't': ti[tid]['Title'], 'len': length[tid].most_common(1)[0][0], 'tv': res})
     dump(out, os.path.join(raw, 'tv.json'), indent=0)
     print('地上波', len(out), '作品')
 
@@ -369,10 +371,13 @@ def build(raw):
         works.append(o)
     for x in lst:
         if x[0] not in used: works.append({'id': 'u' + x[0], 't': x[2], 'tv': [], 'sid': x[0], 'lst': x})
+    # 10分未満の枠の短編は表に出さない。地上波のない短編は sources.json の grid_hide で決める
+    hide = {w['tid'] for w in tvw if w.get('len', 30) < 10} | set(SRC.get('grid_hide', {}))
     out, warn = [], []
     SM, L = sched_match(tvw, lst), load(LINKS, {}) or {}
     old = {w['id']: w for w in prev.get('works', [])} if prev.get('cour') == [Y, Q] else {}
     for w in works:
+        if w['id'] in hide: continue
         r = {'id': w['id'], 't': re.sub(r'^(?:TV)?アニメ[「『](.+?)[」』]', r'\1', w['t']).strip(), 'tv': [], 'un': None}
         u, first = None, None
         if w.get('sid'):
@@ -454,9 +459,9 @@ def build(raw):
         if r['tv'] or r['un'] or r['sv']: out.append(r)
     # 取得元から消えた作品も、このクールの間は残す（U-NEXTだけだった作品が地上波と結び付いたときは除く）
     have, sids = {w['id'] for w in out}, {w['un']['sid'] for w in out if w['un']}
-    out += [w for i, w in old.items() if i not in have and not (w.get('un') and w['un']['sid'] in sids)]
+    out += [w for i, w in old.items() if i not in have and i not in hide and not (w.get('un') and w['un']['sid'] in sids)]
     out.sort(key=lambda w: season_split(w['t'])[0])
-    res = {'generated': iso(NOW), 'cour': [Y, Q], 'works': out, 'warn': warn}
+    res = {'generated': iso(NOW), 'cour': [Y, Q], 'works': out, 'warn': warn, 'short': sorted(SM[i]['id'] for i in hide if i in SM)}
     if len(out) < 0.7 * len(prev.get('works', [])) and prev.get('cour') == [Y, Q]: sys.exit(f'作品数が急に減ったので更新しない（{len(prev["works"])}→{len(out)}）')
     dump(res, OUTF, separators=(',', ':'))
     print('作品', len(out), '地上波', sum(1 for w in out if w['tv']), 'U-NEXT', sum(1 for w in out if w['un']), '両方', sum(1 for w in out if w['tv'] and w['un']), {k: sum(1 for w in out if k in w['sv']) for k in SVC}, warn)

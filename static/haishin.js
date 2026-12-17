@@ -181,6 +181,7 @@
   function loadCal() {
     return Promise.all([json('schedule.json'), json('my.json', null)]).then(function (a) {
       D = tidy(a[0]); MY = a[1];
+      D.works = D.works.filter(function (w) { return (G.short || []).indexOf(w.id) < 0; });      // 10分未満の短編は出さない
       D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
       svc = LS.get('hs_svc', null) || (MY && MY.services) || DEF_SVC.slice();
       var ids = {}; D.works.forEach(function (w) { ids[w.id] = 1; });
