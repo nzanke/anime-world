@@ -19,7 +19,7 @@
 `python3 build.py` → `_site/index.html`（検索は `python3 -m http.server` などで開く）
 
 ## アニメ配信カレンダー（haishin.html）
-契約している配信サービスと見る作品を選ぶと、各話をいちばん早く見られる日時で自分用の番組表を作るページ。Googleカレンダーで購読もできる（`haishin/my.ics`）。
+今期アニメの放送枠を、地上波・配信サービスごと・両方の組み合わせで並べた週間表。Googleカレンダーで購読もできる（`haishin/my.ics`）。
 - 予定の取得：`.github/workflows/haishin.yml` が毎日2回、`tools/haishin/fetch.py`（取得）→ `build_schedule.py`（作品ごとの配信日時の一覧）を動かし、`data/haishin/schedule.json` を更新する
 - 取り先：dアニメストア（今期一覧の裏のAPI）・U-NEXT（今期アニメ一覧ページ）・DMM TV（配信カレンダーの裏のGraphQL）・gamebiz の「放送・配信情報一覧」記事（Netflix・Prime Video ほか。記事のURLは `tools/haishin/sources.json`、季節ごとに足す）・しょぼいカレンダー（地上波キー局・TOKYO MX）
 - 放送枠の表：`tools/haishin/grid.py`（地上波はしょぼいカレンダー、U-NEXTは作品ページをブラウザで開いて更新時刻と最新話の再生リンクを読む）→ `data/haishin/grid.json`。dアニメストア・Prime Video・Netflix の時刻は `schedule.json`、作品ページの番号は `links.json` に固定。曜日・時刻は前回の `grid.json` を台帳にし、違う値が別の日にもう一度読めたときだけ改める。出すクールと、U-NEXTの作品の手直しは `tools/haishin/sources.json`。略称は `content/haishin_names.json`（ページの「編集」から書き換える）。画面は `static/haishin_grid.js`

@@ -26,7 +26,6 @@ h2{font-size:16px;margin:24px 0 8px}h3{font-size:13px;margin:16px 0 6px}
 .nav a{font-size:14px;line-height:1;letter-spacing:.06em;padding:12px 16px;color:rgba(255,255,255,.7);text-decoration:none;border-radius:var(--r) var(--r) 0 0;white-space:nowrap}
 .nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
 .nav a.on{color:var(--fg);background:var(--bg);font-weight:700}
-.nav .sh{display:none}
 .about summary{list-style:none;cursor:pointer;font-size:12px;line-height:1;padding:10px 0;color:rgba(255,255,255,.7);white-space:nowrap}
 .about summary::-webkit-details-marker{display:none}
 .about summary:hover,.about[open] summary{color:#fff}
@@ -84,22 +83,11 @@ details.hs-note summary{cursor:pointer}
 .hs-chip{font-size:13px;line-height:1;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--bg);color:var(--sub);cursor:pointer;user-select:none;white-space:nowrap}
 .hs-chip input{display:none}.hs-chip small{margin-left:4px;font:11px var(--num);opacity:.7}
 .hs-chip.on{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:700}
-/* 日ごとの一覧 */
-.hs-day{font-size:14px;line-height:1.5;margin:24px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--fg);display:flex;justify-content:space-between}
-.hs-day small,.hs-day span{font:400 12px var(--num);color:var(--muted)}
-.hs-list,.hs-works{list-style:none;padding:0;margin:0}
-.hs-list li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.hs-list li.past{opacity:.45}
-.hs-t{flex:0 0 40px;font:700 13px var(--num);text-align:right;color:var(--sub)}
-.hs-b{flex:1;min-width:0}.hs-b small{font-size:11px;color:var(--muted)}
-.hs-s{display:inline-block;margin-left:6px;font-size:11px;padding:0 4px;border-radius:var(--r-sm);background:var(--head);color:var(--sub)}
-.hs-oth,.hs-cmp{display:block;font-size:11px;color:var(--muted);margin-top:2px}.hs-cmp.up{color:var(--accent);font-weight:700}
-.hs-wk{display:grid;grid-template-columns:1fr;gap:0 24px}
-@media (min-width:900px){.hs-wk{grid-template-columns:repeat(3,1fr)}}
 /* 作品を選ぶ・カレンダー */
 .hs-bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
 .hs-bar .hs-mini{height:40px}
 .hs-bar input{flex:1 1 220px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);font-size:16px;min-width:0}
+.hs-works{list-style:none;padding:0;margin:0}
 .hs-works li{border-bottom:1px solid var(--line)}
 .hs-works label{display:flex;gap:12px;padding:8px 0;cursor:pointer;align-items:flex-start}
 .hs-works input{margin-top:5px;accent-color:var(--fg)}
@@ -117,7 +105,6 @@ details.hs-note summary{cursor:pointer}
   .about summary{padding:7px 0;font-size:11px}
   .aboutbox{right:8px;top:40px;width:calc(100% - 16px)}
   .nav{gap:0}.nav a{padding:9px 8px;font-size:13px;letter-spacing:0}
-  .nav .lg{display:none}.nav .sh{display:inline}
   .dbar{gap:6px 8px}.dbar .seg{width:100%;justify-content:space-between}.hg-leg{font-size:10px;gap:3px}.hg-leg span{padding:0 5px}
   .seg{height:32px;padding:3px;gap:0}.seg button{font-size:12px;padding:0 6px}
   .dbar .pbtn{height:32px;font-size:13px;padding:0 8px}

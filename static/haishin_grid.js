@@ -9,7 +9,7 @@ window.HSGrid = (function () {
   var SHORT = { 'TOKYO MX': 'MX', 'テレビ東京': 'テレ東', '日本テレビ': '日テレ', 'フジテレビ': 'フジ', 'テレビ朝日': 'テレ朝', 'NHK総合': 'NHK', 'NHK Eテレ': 'Eテレ' };
   var get = function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  var mode = get('hs_grid', 'mix'), pref = get('hs_pref', {});
+  var sel = [], only = get('hs_only', false), mode = get('hs_grid', 'mix'), pref = get('hs_pref', {});
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function hm(m) { return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
   function at(x) { return WD[x.wd] + ' ' + hm(x.m); }
@@ -48,6 +48,7 @@ window.HSGrid = (function () {
   function cells() {
     var out = [];
     data.works.forEach(function (w) {
+      if (only && sel.length && sel.indexOf(w.s) < 0) return;      // 「作品を選ぶ」で選んだ作品だけ
       var k = mode === 'mix' ? pick(w) : mode, x = k && opt(w, k);
       if (x) out.push({ w: w, k: k, wd: x.wd, m: x.m, s: Math.round(x.m / 15) * 15, c: k === 'tv' ? CH[x.ch] : k, fix: mode === 'mix' && k !== auto(w) });
     });
@@ -247,12 +248,12 @@ window.HSGrid = (function () {
     var chs = {}; cs.forEach(function (c) { chs[kname(c.w, c.k)] = 1; });
     var h = '<div class="dbar"><div class="seg">' + [['mix', '組み合わせ'], ['tv', '地上波']].concat(SK.map(function (k) { return [k, SV[k][wide ? 0 : 1]]; })).map(function (t) { return '<button type="button" data-m="' + t[0] + '"' + (mode === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="dday">' + data.cour[0] + '年' + '冬春夏秋'[data.cour[1] - 1] + '・<b>' + cs.length + '</b>作品・' + data.generated.slice(5).replace('-', '/').replace('T', ' ') + ' 取得</div>' +
-      '<div class="dbtn">' + (edit && mode === 'mix' && Object.keys(pref).length ? '<button type="button" class="pbtn" id="hg-reset">優先を全部自動に</button>' : '') + '<button type="button" class="pbtn' + (edit ? ' act' : '') + '" id="hg-edit">' + (edit ? '編集を終える' : '編集') + '</button></div></div>' +
+      '<div class="dbtn">' + (sel.length && !edit ? '<button type="button" class="pbtn' + (only ? ' act' : '') + '" id="hg-only" aria-pressed="' + only + '">選んだ作品だけ</button>' : '') + (edit && mode === 'mix' && Object.keys(pref).length ? '<button type="button" class="pbtn" id="hg-reset">優先を全部自動に</button>' : '') + '<button type="button" class="pbtn' + (edit ? ' act' : '') + '" id="hg-edit">' + (edit ? '編集を終える' : '編集') + '</button></div></div>' +
       '<div class="hg-leg">' + ['TOKYO MX', 'テレビ東京', '日本テレビ', 'TBS', 'フジテレビ', 'テレビ朝日', 'NHK総合', 'NHK Eテレ'].map(function (c) { return [c, CH[c], SHORT[c] || c]; }).concat(SK.map(function (k) { return [SV[k][0], k, SV[k][1]]; })).filter(function (c) { return chs[c[0]]; }).map(function (c) { return '<span class="hgc-' + c[1] + '">' + (wide ? c[0] : c[2]) + '</span>'; }).join('') + '</div>' +
       (edit || msg || unsaved() ? '<p class="hs-note">' + (msg ? esc(msg) : edit ? '作品を押すと、題名（略称・改行）、どの手段で載せるか、作品ページのリンクを変えられます。' : '保存していない変更が' + unsaved() + '件あります。「編集」→「編集を終える」で保存します。') + '</p>' : '');
     h += wide ? timeline(eve, all, true) : timeline(eve, A) + timeline(eve, B);
     if (day.length) h += '<h3>21時より前</h3>' + (wide ? table(day, all, true) : table(day, A) + table(day, B));
-    var nt = data.works.filter(function (w) { return w.un && w.un.m == null && (mode === 'mix' || mode === 'un'); });
+    var nt = data.works.filter(function (w) { return w.un && w.un.m == null && !(only && sel.length && sel.indexOf(w.s) < 0) && (mode === 'mix' || mode === 'un'); });
     if (nt.length) h += '<details class="hs-note"><summary>U-NEXTの更新時刻が不明の' + nt.length + '作品</summary>' + nt.map(function (w) { return '<a href="' + link(w, 'un') + '" target="_blank" rel="noopener">' + esc(w.t) + '</a>' + (w.un.wd != null ? '（' + WD[w.un.wd] + '曜更新）' : ''); }).join('、') + '</details>';
     root.innerHTML = h + '<div id="hg-panel" hidden></div>';
     trim();
@@ -260,10 +261,12 @@ window.HSGrid = (function () {
     Array.prototype.forEach.call(root.querySelectorAll('.seg button'), function (b) { b.onclick = function () { mode = b.dataset.m; set('hs_grid', mode); draw(); }; });
     var e = document.getElementById('hg-edit'), r = document.getElementById('hg-reset');
     if (e) e.onclick = function () { edit = !edit; msg = ''; draw(); if (!edit && unsaved()) { if (token()) save(); else keyPanel(); } };
+    var o = document.getElementById('hg-only');
+    if (o) o.onclick = function () { only = !only; set('hs_only', only); draw(); };
     if (r) r.onclick = function () { pref = {}; set('hs_pref', pref); draw(); };
     Array.prototype.forEach.call(root.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { panel(data.works.filter(function (w) { return w.id === b.dataset.id; })[0]); }; });
   }
   var last = window.innerWidth >= 900;
   window.addEventListener('resize', function () { var n = window.innerWidth >= 900; if (n !== last) { last = n; if (root && root.querySelector('.dbar')) draw(); } });
-  return { render: function (el, d, n) { root = el; data = d; names = n || {}; applyNames(); draw(); } };
+  return { render: function (el, d, n, s) { root = el; data = d; names = n || {}; sel = s || []; applyNames(); draw(); } };
 })();

@@ -664,8 +664,8 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
     # 見た目は漫画ランキング（manga-ranking）にそろえた独立の画面。page() の共通の枠は使わない
     # 英数字・半角記号だけを BIZ UDゴシックで読み込み、残り（日本語）は BIZ UDPゴシックに回す
     _ascii = urllib.parse.quote(''.join(map(chr, range(32, 127))), safe='')
-    _t, _d = 'アニメ配信カレンダー', '今期アニメの放送枠を、地上波・U-NEXT・両方の組み合わせで並べた週間表。U-NEXTの枠から最新話の再生ページを開けます。'
-    LEADS['haishin.html'] = (_t, _d + '契約している配信サービスの中で、各話をいちばん早く見られる日時も出します。')
+    _t, _d = 'アニメ配信カレンダー', '今期アニメの放送枠を、地上波・配信サービスごと・両方の組み合わせで並べた週間表。配信の枠から再生ページや作品ページを開けます。'
+    LEADS['haishin.html'] = (_t, _d)
     with open(os.path.join(OUT, 'haishin.html'), 'w', encoding='utf-8') as f:
         f.write(f"""<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
@@ -679,9 +679,9 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
 <body><header class="top"><div class="top-in">
 <div class="brand"><div><h1>{_t}</h1><p>地上波と配信サービスの時刻を毎日更新</p></div>
 <details class="about"><summary>このサイトについて</summary><div class="aboutbox">
-<h2>表の見方</h2><p>深夜は28時まで前の日の番組として扱います。「組み合わせ」は、作品ごとに地上波と4つの配信サービスのうちいちばん早いものを載せます（同時ならU-NEXT、dアニメストア、Prime Video、Netflix、地上波の順）。U-NEXTとdアニメストアの枠を押すと最新話の再生ページ、Prime VideoとNetflixは作品ページ（番号がわからない作品は検索画面）が開きます。地上波を複数の局で放送する作品は、いちばん早い局です。優先する手段の変更と選んだ作品は、使っているブラウザに保存されます。</p>
+<h2>表の見方</h2><p>深夜は28時まで前の日の番組として扱います。「組み合わせ」は、作品ごとに地上波と4つの配信サービスのうちいちばん早いものを載せます（同時ならU-NEXT、dアニメストア、Prime Video、Netflix、地上波の順）。U-NEXTとdアニメストアの枠を押すと最新話の再生ページ、Prime VideoとNetflixは作品ページ（番号がわからない作品は検索画面）が開きます。地上波を複数の局で放送する作品は、いちばん早い局です。「作品を選ぶ」で印を付けると、表を選んだ作品だけに絞れます。優先する手段の変更と選んだ作品は、使っているブラウザに保存されます。</p>
 <h2>放送枠の出どころ</h2><p>地上波は<a href="https://cal.syoboi.jp/">しょぼいカレンダー</a>、U-NEXTは各作品の公式ページの更新曜日・時刻、dアニメストアは公式の今期一覧、Prime VideoとNetflixはウィキペディアの記事の配信表など。曜日・時刻と作品ページは一度決めたら固定し、違う時刻が別の日にもう一度読めたときだけ改めます。</p>
-<h2>ほかの表の出どころ</h2><p>dアニメストア・U-NEXT・DMM TV の今期アニメ一覧（公式）、Netflix・Prime Video・ABEMA ほかは各作品のウィキペディア記事の配信表（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>）と gamebiz の「放送・配信情報一覧」記事、テレビ放送はしょぼいカレンダー（<span id="hs-gen"></span>）。配信開始日から毎週として出しているサービスでは、休止や時刻の変更が反映されないことがあります。視聴前に各サービスでご確認ください。</p>
+<h2>配信時刻・カレンダーの出どころ</h2><p>dアニメストア・U-NEXT・DMM TV の今期アニメ一覧（公式）、Netflix・Prime Video・ABEMA ほかは各作品のウィキペディア記事の配信表（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>）と gamebiz の「放送・配信情報一覧」記事、テレビ放送はしょぼいカレンダー（<span id="hs-gen"></span>）。配信開始日から毎週として出しているサービスでは、休止や時刻の変更が反映されないことがあります。視聴前に各サービスでご確認ください。</p>
 <h2>連絡先</h2><p>掲載内容の削除のご要望などは、X（<a href="https://x.com/bg75gf">@bg75gf</a>）までご連絡ください。</p></div></details></div>
 <nav class="nav" id="hs-tabs" aria-label="表の切り替え"></nav>
 </div></header>
@@ -692,7 +692,7 @@ if os.path.exists(D('data', 'haishin', 'schedule.json')):
 """)
 
 # ツール集（スタッフランキングとクレジット表への入口）
-TOOLS = [('haishin.html', 'アニメ配信カレンダー', '契約している配信サービスと見る作品を選ぶと、各話をいちばん早く見られる日時で自分用の番組表を作ります。Googleカレンダーで購読もできます。'),
+TOOLS = [('haishin.html', 'アニメ配信カレンダー', '今期アニメの放送枠を、地上波・配信サービスごと・両方の組み合わせで並べた週間表。配信の枠から再生ページや作品ページを開けます。'),
          ('ranking.html', 'スタッフランキング', '年代ごとに、多くのテレビアニメに関わったスタッフを並べます。役職で切り替えられます。'),
          ('staff_season.html', 'シーズン別スタッフ表', 'テレビアニメを始まった季節ごとに並べ、選んだ役職のスタッフを書き出します。'),
          ('episode_credits.html', '各話クレジット', '各話リストの作画監督・脚本・絵コンテ・演出などを、季節ごとに書き出します。'),

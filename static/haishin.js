@@ -1,4 +1,4 @@
-// アニメ配信カレンダー：選んだサービスの中で、各話をいちばん早く見られる日時を並べる
+// アニメ配信カレンダー：タブの切り替えと、カレンダーへの取り込み（放送枠の表は haishin_grid.js）
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -11,7 +11,8 @@
   var EDIT_URL = 'https://github.com/nzanke/anime-world/edit/main/content/haishin_my.json';
   var DEF_SVC = ['danime', 'unext', 'dmm', 'netflix', 'prime', 'tv:NHK総合', 'tv:NHK Eテレ', 'tv:日本テレビ', 'tv:TBS', 'tv:フジテレビ', 'tv:テレビ朝日', 'tv:テレビ東京', 'tv:TOKYO MX'];
   var WD = '日月火水木金土';
-  var D, NAMES = {}, MY = null, svc, sel, G = null, N = {}, view = LS.get('hs_view2', 'grid'), q = '';
+  var D, NAMES = {}, MY = null, svc, sel = LS.get('hs_sel', null) || [], G = null, N = {}, q = '', VIEWS = ['grid', 'works', 'cal'], view = LS.get('hs_view2', 'grid');
+  if (VIEWS.indexOf(view) < 0) view = 'grid';
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function P(t) { // 'YYYY-MM-DDTHH:MM'（日本時間）を分解。深夜アニメ向けに 4時前は前の日の 24〜27時として扱う
@@ -65,71 +66,6 @@
       var all = tv.every(function (s) { return on[s[0]]; });
       svc = svc.filter(function (s) { return !isTV(s); }).concat(all ? [] : tv.map(function (s) { return s[0]; })); save(); render();
     };
-  }
-
-
-  // ------------------------------------------------------------ 最速の週間表（作品ごとに、いちばん早く見られる曜日・時刻）
-  function gap(min) {
-    var a = Math.abs(min), d = Math.floor(a / 1440), h = Math.floor(a % 1440 / 60), m = a % 60;
-    return (d ? d + '日' : '') + (h ? h + '時間' : '') + (!d && !h ? m + '分' : (!d && m ? m + '分' : ''));
-  }
-  function mins(t) { return Date.parse(t + ':00+09:00') / 60e3; }
-  function renderFast() {
-    var S = svcSet(), now = nowJST();
-    var picked = sel.length ? D.works.filter(function (w) { return sel.indexOf(w.id) >= 0; }) : D.works;
-    var cols = {}, none = [];
-    picked.forEach(function (w) {
-      var lim = addDays(now, 10), x = episodes(w, S).filter(function (e) { return e.t >= now && e.t < lim; })[0];
-      if (!x) { if (sel.length) none.push(w); return; }
-      var p = P(x.t);
-      // 同じ話のテレビ放送（選んでいない局も含めていちばん早いもの）と比べる
-      var tv = w.e.filter(function (e) { return isTV(e[0]) && e[2] === x.n; }).sort(function (a, b) { return a[1] < b[1] ? -1 : 1; })[0];
-      var cmp;
-      if (x.svcs.every(isTV)) cmp = '<span class="hs-cmp">テレビ放送が最速</span>';
-      else if (!tv) cmp = '<span class="hs-cmp">テレビ放送なし（配信のみ）</span>';
-      else {
-        var g = mins(tv[1]) - mins(x.t), q = P(tv[1]);
-        cmp = '<span class="hs-cmp' + (g > 0 ? ' up' : '') + '">' + (g > 0 ? 'テレビ（' + esc(sname(tv[0])) + ' ' + q.wd + ' ' + q.hm + '）より' + gap(g) + '早い' : g === 0 ? 'テレビ（' + esc(sname(tv[0])) + '）と同時' : 'テレビ（' + esc(sname(tv[0])) + ' ' + q.wd + ' ' + q.hm + '）の' + gap(-g) + '後') + '</span>';
-      }
-      var nxt = x.others[0] ? '<span class="hs-oth">次に早い：' + esc(sname(x.others[0][0])) + ' ' + P(x.others[0][1]).wd + ' ' + P(x.others[0][1]).hm + '</span>' : '';
-      (cols[p.wd] = cols[p.wd] || []).push({ k: p.k, h: '<li><span class="hs-t">' + p.hm + '</span><span class="hs-b"><b>' + esc(w.t) + '</b> ' + (epLabel(x) ? '<small>次は' + epLabel(x) + '</small>' : '') +
-        '<span class="hs-s' + (x.svcs.every(isTV) ? ' tv' : '') + '">' + esc(svcLabel(x.svcs)) + '</span>' + cmp + nxt + '</span></li>' });
-    });
-    var n = 0, h = sel.length ? '' : '<p class="hs-note">作品をまだ選んでいないので、選んだサービスで見られる作品を全部出しています。「作品を選ぶ」で見る作品に印を付けると、自分用の表になります。</p>';
-    h += '<p class="hs-note">各作品を、選んだサービスの中でいちばん早く見られる曜日・時刻に置いています（深夜は28時まで前の日として表示）。</p><div class="hs-wk">';
-    '月火水木金土日'.split('').forEach(function (wd) {
-      var l = (cols[wd] || []).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
-      n += l.length;
-      h += '<section><h3 class="hs-day' + (wd === '土' ? ' sat' : wd === '日' ? ' sun' : '') + '">' + wd + '曜' + '<small>' + l.length + '作品</small></h3><ul class="hs-list">' + l.map(function (x) { return x.h; }).join('') + '</ul></section>';
-    });
-    h += '</div>';
-    if (none.length) h += '<p class="hs-note">選んだサービスでは見られない作品：' + none.map(function (w) { return esc(w.t); }).join('、') + '</p>';
-    $('#hs-main').innerHTML = h;
-    $('#count').textContent = (sel.length ? '選んだ' + sel.length + '作品' : '選んだサービスの全作品') + '　週' + n + '本';
-  }
-
-  // ------------------------------------------------------------ これから7日間
-  function renderWeek() {
-    var S = svcSet(), now = nowJST(), start = P(now).day, end = addDays(start, 7);
-    var picked = sel.length ? D.works.filter(function (w) { return sel.indexOf(w.id) >= 0; }) : D.works;
-    var rows = [];
-    picked.forEach(function (w) {
-      episodes(w, S).forEach(function (x) { var dd = P(x.t).day; if (dd >= start && dd < end) rows.push({ w: w, x: x }); });
-    });
-    rows.sort(function (a, b) { return a.x.t < b.x.t ? -1 : a.x.t > b.x.t ? 1 : (a.w.t < b.w.t ? -1 : 1); });
-    var h = sel.length ? '' : '<p class="hs-note">作品をまだ選んでいないので、選んだサービスで配信される作品を全部出しています。「作品を選ぶ」で見る作品に印を付けると、自分用の表になります。</p>';
-    if (!rows.length) h += '<p class="hs-note">この7日間に配信される作品はありません。</p>';
-    var cur = '';
-    rows.forEach(function (r) {
-      var p = P(r.x.t), past = r.x.t < now;
-      if (p.day !== cur) { if (cur) h += '</ul>'; cur = p.day; h += '<h3 class="hs-day' + (p.wd === '土' ? ' sat' : p.wd === '日' ? ' sun' : '') + '">' + p.m + '月' + p.d + '日（' + p.wd + '）' + (p.day === start ? '<span>今日</span>' : '') + '</h3><ul class="hs-list">'; }
-      var oth = r.x.others.length ? '<span class="hs-oth">ほか：' + r.x.others.slice(0, 4).map(function (e) { var q2 = P(e[1]); return esc(sname(e[0])) + ' ' + (q2.day === p.day ? '' : q2.wd + ' ') + q2.hm; }).join('、') + (r.x.others.length > 4 ? ' など' : '') + '</span>' : '';
-      h += '<li' + (past ? ' class="past"' : '') + '><span class="hs-t">' + p.hm + '</span><span class="hs-b"><b>' + esc(r.w.t) + '</b> ' + epLabel(r.x) +
-        '<span class="hs-s' + (r.x.svcs.every(isTV) ? ' tv' : '') + '">' + esc(svcLabel(r.x.svcs)) + '</span>' + oth + '</span></li>';
-    });
-    if (cur) h += '</ul>';
-    $('#hs-main').innerHTML = h;
-    $('#count').textContent = (sel.length ? '選んだ' + sel.length + '作品' : '選んだサービスの全作品') + '　これから7日間に' + rows.length + '回';
   }
 
   // ------------------------------------------------------------ 作品を選ぶ
@@ -187,77 +123,74 @@
   }
   function myJSON() {
     var t = {}; D.works.forEach(function (w) { t[w.id] = w.t; });
-    return JSON.stringify({ services: svc, works: sel, '作品名（確認用）': sel.map(function (i) { return t[i] || i; }) }, null, 1) + '\n';
+    return JSON.stringify(sel.length ? { services: svc, works: sel, '作品名（確認用）': sel.map(function (i) { return t[i] || i; }) } : { services: svc, works: 'all' }, null, 1) + '\n';
   }
   function same() {
     if (!MY) return null;
-    var a = (MY.works === 'all' ? ['all'] : (MY.works || []).slice()).sort().join(), b = sel.slice().sort().join();
-    var c = (MY.services || []).slice().sort().join(), d = svc.slice().sort().join();
-    return a === b && c === d;
+    var a = MY.works === 'all' ? 'all' : (MY.works || []).slice().sort().join();
+    return a === (sel.length ? sel.slice().sort().join() : 'all') && (MY.services || []).slice().sort().join() === svc.slice().sort().join();
   }
   function renderCal() {
     var st = same();
     var h = '<h2>Googleカレンダーで購読する（毎日自動で更新）</h2>' +
-      '<p class="hs-note">購読用のURLを一度カレンダーに登録しておけば、配信予定が毎日自動で更新されます。中身は、下の「購読の設定」に保存したサービスと作品で決まります。</p>' +
+      '<p class="hs-note">購読用のURLを一度カレンダーに登録しておけば、配信予定が毎日自動で更新されます。中身は、下の「購読の設定」に保存したサービスと作品で決まります（作品を選んでいなければ全作品）。</p>' +
       '<p class="hs-url"><code>' + ICS_URL + '</code> <button type="button" class="hs-mini" id="hs-cp">URLをコピー</button></p>' +
       '<ol class="hs-steps"><li>Googleカレンダーの<a href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">「URLで追加」</a>を開き、上のURLを貼って「カレンダーを追加」。（iPhoneは<a href="webcal://' + ICS_URL.replace(/^https:\/\//, '') + '">ここを押す</a>と購読できます）</li>' +
       '<li>サービスや作品の選択を変えたら、下の「購読の設定に保存」を押す（設定の文がコピーされ、GitHubの編集画面が開くので、中身を全部貼り替えて「Commit changes」）。数分でURLの中身が変わります。</li></ol>' +
-      '<h3>購読の設定</h3><p class="hs-note">' + (st === null ? '購読の設定はまだ保存されていません。' : st ? '購読の設定は、いまの選択と同じです（サービス' + svc.length + '・作品' + sel.length + '）。' : '<b>いまの選択は、購読の設定とちがいます。</b>（保存済み：サービス' + (MY.services || []).length + '・作品' + (MY.works === 'all' ? '全部' : (MY.works || []).length) + '　いま：サービス' + svc.length + '・作品' + sel.length + '）') + '</p>' +
+      '<h3>購読の設定</h3><p class="hs-note">' + (st === null ? '購読の設定はまだ保存されていません。' : st ? '購読の設定は、いまの選択と同じです（サービス' + svc.length + '・作品' + (sel.length || '全部') + '）。' : '<b>いまの選択は、購読の設定とちがいます。</b>（保存済み：サービス' + (MY.services || []).length + '・作品' + (MY.works === 'all' ? '全部' : (MY.works || []).length) + '　いま：サービス' + svc.length + '・作品' + (sel.length || '全部') + '）') + '</p>' +
       '<p><button type="button" class="btn hs-btn" id="hs-save">購読の設定に保存</button>' + (MY && st === false ? ' <button type="button" class="hs-mini" id="hs-load">保存済みの設定に戻す</button>' : '') + '</p>' +
       '<h2>いまの選択をファイルで取り込む</h2><p class="hs-note">これから5週間分の予定を .ics ファイルにします（取り込んだあとは自動では更新されません）。</p>' +
       '<p><button type="button" class="btn hs-btn" id="hs-dl">.ics をダウンロード</button></p>';
     $('#hs-main').innerHTML = h;
-    $('#count').textContent = '選んだサービス ' + svc.length + '　選んだ作品 ' + sel.length;
+    $('#count').textContent = '選んだサービス ' + svc.length + '　' + (sel.length ? '選んだ作品 ' + sel.length : '今期の全' + D.works.length + '作品');
     function copy(t, b, label) {
       var done = function () { b.textContent = 'コピーしました'; setTimeout(function () { b.textContent = label; }, 1800); };
       try { navigator.clipboard.writeText(t).then(done, function () { prompt('コピーしてください', t); }); } catch (e) { prompt('コピーしてください', t); }
     }
     $('#hs-cp').onclick = function () { copy(ICS_URL, this, 'URLをコピー'); };
     $('#hs-save').onclick = function () {
-      if (!sel.length) { alert('先に「作品を選ぶ」で作品を選んでください。'); return; }
       copy(myJSON(), this, '購読の設定に保存'); window.open(EDIT_URL, '_blank', 'noopener');
     };
-    if ($('#hs-load')) $('#hs-load').onclick = function () { svc = (MY.services || svc).slice(); sel = MY.works === 'all' ? [] : (MY.works || []).slice(); save(); render(); };
+    if ($('#hs-load')) $('#hs-load').onclick = function () { svc = (MY.services || svc).slice(); save(); render(); };
     $('#hs-dl').onclick = function () {
-      var S = svcSet(), ws = sel.length ? D.works.filter(function (w) { return sel.indexOf(w.id) >= 0; }) : D.works;
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([icsText(S, ws)], { type: 'text/calendar' }));
+            var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([icsText(svcSet(), sel.length ? D.works.filter(function (w) { return sel.indexOf(w.id) >= 0; }) : D.works)], { type: 'text/calendar' }));
       a.download = 'anime-haishin.ics'; document.body.appendChild(a); a.click(); a.remove();
     };
   }
 
   // ------------------------------------------------------------ 全体
   function renderTabs() {
-    var T = (G ? [['grid', '放送枠の表', '放送枠']] : []).concat([['fast', '最速の週間表', '最速'], ['week', 'これから7日間', '7日間'], ['works', '作品を選ぶ（' + sel.length + '）', '作品を選ぶ'], ['cal', 'カレンダー']]);
-    $('#hs-tabs').innerHTML = T.map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '">' + (t[2] ? '<span class="lg">' + t[1] + '</span><span class="sh">' + t[2] + '</span>' : t[1]) + '</a>'; }).join('');
+    $('#hs-tabs').innerHTML = [['grid', '放送枠の表'], ['works', '作品を選ぶ' + (sel.length ? '（' + sel.length + '）' : '')], ['cal', 'カレンダー']].map(function (t) { return '<a href="#' + t[0] + '"' + (view === t[0] ? ' class="on"' : '') + ' data-v="' + t[0] + '">' + t[1] + '</a>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#hs-tabs a'), function (a) { a.onclick = function (e) { e.preventDefault(); view = a.dataset.v; LS.set('hs_view2', view); render(); }; });
   }
   function render() {
-    if (view === 'grid' && !G) view = 'fast';
     renderTabs();
     $('#hs-svc').hidden = $('#count').hidden = view === 'grid';
-    if (view === 'grid') { HSGrid.render($('#hs-main'), G, N); return; }
-    renderSvc();
-    if (view === 'works') renderWorks(); else if (view === 'cal') renderCal(); else if (view === 'week') renderWeek(); else renderFast();
+    if (view === 'grid') { HSGrid.render($('#hs-main'), G, N, sel); return; }
+    if (!D) { $('#hs-svc').hidden = true; $('#hs-main').innerHTML = '<p class="hs-note">読み込み中…</p>'; loadCal().then(render, fail); return; }
+    renderSvc(); if (view === 'works') renderWorks(); else renderCal();
   }
+  function fail(e) { $('#hs-main').innerHTML = '<p class="hs-note">データを読み込めませんでした（' + esc(e) + '）</p>'; }
   document.addEventListener('click', function (e) { var d = $('.about'); if (d.open && !d.contains(e.target)) d.open = false; });
   var V = (document.currentScript && document.currentScript.dataset.v) || '';
-  Promise.all([
-    fetch('haishin/schedule.json?v=' + V).then(function (r) { return r.json(); }),
-    fetch('haishin/my.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-    fetch('haishin/grid.json?v=' + V).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-    fetch('haishin/names.json?v=' + V).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
-  ]).then(function (a) {
-    D = a[0]; MY = a[1]; G = a[2]; N = a[3];
-    // 作品名の全角英数字は半角に、半角カナは全角にそろえる（表示だけ）
-    [D, G].forEach(function (x) { if (x) x.works.forEach(function (w) { w.t = w.t.replace(/[０-９Ａ-Ｚａ-ｚ]|[\uFF61-\uFF9F]+/g, function (c) { return c.normalize('NFKC'); }); }); });
-    D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
-    svc = LS.get('hs_svc', null) || (MY && MY.services) || DEF_SVC.slice();
-    sel = LS.get('hs_sel', null) || (MY && MY.works !== 'all' && MY.works) || [];
-    var ids = {}; D.works.forEach(function (w) { ids[w.id] = 1; });
-    sel = sel.filter(function (i) { return ids[i]; });
-    if (location.hash && ['#grid', '#fast', '#week', '#works', '#cal'].indexOf(location.hash) >= 0) view = location.hash.slice(1);
-    $('#hs-gen').textContent = D.generated.replace('T', ' ') + ' 取得';
+  function json(f, none) { return fetch('haishin/' + f + '?v=' + V).then(function (r) { if (r.ok) return r.json(); if (none === undefined) throw new Error(r.status); return none; }); }
+  // 作品名の全角英数字は半角に、半角カナは全角にそろえる（表示だけ）
+  function tidy(x) { x.works.forEach(function (w) { w.t = w.t.replace(/[０-９Ａ-Ｚａ-ｚ]|[\uFF61-\uFF9F]+/g, function (c) { return c.normalize('NFKC'); }); }); return x; }
+  // 各話の一覧は大きいので、「作品を選ぶ」とカレンダーを開いたときだけ読む
+  function loadCal() {
+    return Promise.all([json('schedule.json'), json('my.json', null)]).then(function (a) {
+      D = tidy(a[0]); MY = a[1];
+      D.services.forEach(function (s) { NAMES[s[0]] = s[1]; });
+      svc = LS.get('hs_svc', null) || (MY && MY.services) || DEF_SVC.slice();
+      var ids = {}; D.works.forEach(function (w) { ids[w.id] = 1; });
+      sel = sel.filter(function (i) { return ids[i]; });
+    });
+  }
+  Promise.all([json('grid.json'), json('names.json', {})]).then(function (a) {
+    G = tidy(a[0]); N = a[1];
+    if (VIEWS.indexOf(location.hash.slice(1)) >= 0) view = location.hash.slice(1);
+    $('#hs-gen').textContent = G.generated.replace('T', ' ') + ' 取得';
     render();
-  }).catch(function (e) { $('#hs-main').innerHTML = '<p class="hs-note">データを読み込めませんでした（' + esc(e) + '）</p>'; });
+  }).catch(fail);
 })();

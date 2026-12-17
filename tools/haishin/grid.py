@@ -450,6 +450,7 @@ def build(raw):
         order1 = next((c['ev'] for c in w['tv'] if r['tv'] and c['ch'] == r['tv'][0]['ch']), [])
         r['_ev'] = order1; r['sv'] = services(r, SM.get(r['id']), L); del r['_ev']
         keep(r, old.get(r['id']))
+        if SM.get(r['id']): r['s'] = SM[r['id']]['id']      # schedule.json の作品番号（「作品を選ぶ」で使う）
         if r['tv'] or r['un'] or r['sv']: out.append(r)
     # 取得元から消えた作品も、このクールの間は残す（U-NEXTだけだった作品が地上波と結び付いたときは除く）
     have, sids = {w['id'] for w in out}, {w['un']['sid'] for w in out if w['un']}
